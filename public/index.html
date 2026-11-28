@@ -177,6 +177,8 @@ body{background:radial-gradient(1200px 600px at 50% -10%,var(--accent-soft),tran
 .note{border-left-color:var(--accent);background:var(--accent-soft)}
 .btn.primary{box-shadow:0 6px 16px -8px var(--accent)}
 .eyebrow{color:var(--accent)}
+[hidden]{display:none!important}
+.sub input[type=checkbox]{width:auto}
 /* desktop layout: sidebar + wide content */
 .shell{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
 .side{background:linear-gradient(170deg,var(--hero-1),var(--hero-2));color:#ffffff;padding:28px 20px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh;overflow:auto}
@@ -558,6 +560,19 @@ function lesFormHtml(u){
     <div class="row2"><button class="btn" type="button" id="l_cancel">Cancelar</button><button class="btn primary" type="submit">Guardar lesión</button></div>
   </form>`;
 }
+function newLesRow(){
+  return `<div class="r-newles" style="border:1px dashed var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px">
+    <div class="row2"><label class="f">Nombre de la lesión<input class="nl_nombre" placeholder="Por ejemplo: Fractura de metatarsiano"></label>
+    <label class="f">Zona corporal<input class="nl_zona" list="r_zonas" placeholder="Por ejemplo: Pie"></label></div>
+    <div class="row3"><label class="f">Tipo<select class="nl_tipo"><option>Muscular</option><option>Ligamentosa</option><option>Tendinosa</option><option>Ósea</option><option>Articular</option><option>Otra</option></select></label>
+    <label class="f">Gravedad<select class="nl_grav"><option>leve</option><option selected>moderada</option><option>grave</option></select></label>
+    <label class="f">Estado<select class="nl_est"><option>activa</option><option selected>en readaptación</option><option>recuperada</option></select></label></div>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between">
+      <label class="f" style="flex:1;min-width:150px">Fecha de la última<input class="nl_fecha" type="date" value="${today()}"></label>
+      <label class="small" style="display:flex;gap:6px;align-items:center;padding-bottom:8px"><input class="nl_rec" type="checkbox" style="width:auto"> recurrente</label>
+      <button type="button" class="btn small nl_del">Quitar</button></div>
+  </div>`;
+}
 function viewRegistro(){
   const pos=DB.POSICION.map(p=>`<option value="${p.id_posicion}"${p.id_posicion===5?" selected":""}>${p.nombre}</option>`).join("");
   return `<form id="fReg"><h3>Alta de jugador</h3>
@@ -575,7 +590,10 @@ function viewRegistro(){
       <select aria-label="Gravedad"><option>leve</option><option selected>moderada</option><option>grave</option></select>
       <select aria-label="Estado"><option>activa</option><option selected>en readaptación</option><option>recuperada</option></select>
       <input type="date" aria-label="Fecha de la última" value="2026-09-15">
-      <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" ${l.id_lesion===5?"checked":""}> recurrente</label></div></div>`).join("")}</fieldset>
+      <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" ${l.id_lesion===5?"checked":""}> recurrente</label></div></div>`).join("")}
+     <div id="r_extra" style="display:flex;flex-direction:column;gap:8px"></div>
+     <datalist id="r_zonas">${[...new Set(DB.LESION.map(l=>l.zona_corporal).filter(Boolean))].map(z=>`<option value="${esc(z)}"></option>`).join("")}</datalist>
+     <button class="btn small" type="button" id="r_addLes" style="align-self:flex-start">+ Añadir otra lesión</button></fieldset>
    <fieldset><legend>¿Qué quieres mejorar?</legend>${DB.OBJETIVO_MEJORA.map(o=>`<div class="opt"><label><input type="checkbox" name="obj" value="${o.id_objetivo}" ${[2,4].includes(o.id_objetivo)?"checked":""}> ${o.nombre}</label></div>`).join("")}</fieldset>
    <div class="row2"><button class="btn" type="button" id="btnCancel">Cancelar</button><button class="btn primary" type="submit">Guardar jugador</button></div>
   </form>`;
@@ -683,12 +701,18 @@ const bind={
     const rs=scr.querySelector("#btnReset"); if(rs)rs.onclick=()=>{seed();tab="perfil";formOpen=false;flashMsg=null;render()};
     const f=scr.querySelector("#fReg"); if(!f)return;
     f.querySelectorAll('input[name=les]').forEach(cb=>cb.onchange=()=>{f.querySelector(`[data-les="${cb.value}"]`).hidden=!cb.checked});
+    const ra=scr.querySelector("#r_addLes"); if(ra)ra.onclick=()=>{const box=f.querySelector("#r_extra");box.insertAdjacentHTML("beforeend",newLesRow());const row=box.lastElementChild;row.querySelector(".nl_del").onclick=()=>row.remove();row.querySelector(".nl_nombre").focus()};
     scr.querySelector("#btnCancel").onclick=()=>{formOpen=false;cur=DB.USUARIO[0].id_usuario;render()};
     f.onsubmit=ev=>{ev.preventDefault();clearNew();begin("Alta de jugador");
       const v=id=>f.querySelector("#"+id).value;
       const u=ins("USUARIO",{id_usuario:nextId("USUARIO","id_usuario"),nombre:v("r_nombre").trim(),email:v("r_email").trim(),fecha_nacimiento:v("r_fn"),sexo:v("r_sexo"),peso_kg:+v("r_peso"),altura_cm:+v("r_alt"),pie_dominante:v("r_pie"),nivel:v("r_nivel"),id_posicion:+v("r_pos")});
       f.querySelectorAll("input[name=les]:checked").forEach(cb=>{const sub=f.querySelector(`[data-les="${cb.value}"]`);const [g,e]=sub.querySelectorAll("select");
         ins("SUFRE",{id_lesion:+cb.value,id_usuario:u.id_usuario,fecha_ultima:sub.querySelector("input[type=date]").value||null,gravedad:g.value,recurrente:sub.querySelector("input[type=checkbox]").checked?"sí":"no",estado:e.value})});
+      f.querySelectorAll(".r-newles").forEach(row=>{const nombre=row.querySelector(".nl_nombre").value.trim();if(!nombre)return;
+        const ya=DB.LESION.find(l=>l.nombre.trim().toLowerCase()===nombre.toLowerCase());
+        const idL=ya?ya.id_lesion:ins("LESION",{id_lesion:nextId("LESION","id_lesion"),nombre,zona_corporal:row.querySelector(".nl_zona").value.trim()||null,tipo:row.querySelector(".nl_tipo").value}).id_lesion;
+        if(by("SUFRE",x=>x.id_usuario===u.id_usuario&&x.id_lesion===idL).length)return;
+        ins("SUFRE",{id_lesion:idL,id_usuario:u.id_usuario,fecha_ultima:row.querySelector(".nl_fecha").value||null,gravedad:row.querySelector(".nl_grav").value,recurrente:row.querySelector(".nl_rec").checked?"sí":"no",estado:row.querySelector(".nl_est").value})});
       f.querySelectorAll("input[name=obj]:checked").forEach(cb=>ins("PERSIGUE",{id_objetivo:+cb.value,id_usuario:u.id_usuario}));
       cur=u.id_usuario;formOpen=false;selTable="USUARIO";flashMsg=["ok",`${esc(u.nombre)} ya está dado de alta. Siguiente paso: generar su plan en la pestaña Plan.`];render()};
   },
