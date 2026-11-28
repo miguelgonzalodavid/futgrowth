@@ -177,6 +177,45 @@ body{background:radial-gradient(1200px 600px at 50% -10%,var(--accent-soft),tran
 .note{border-left-color:var(--accent);background:var(--accent-soft)}
 .btn.primary{box-shadow:0 6px 16px -8px var(--accent)}
 .eyebrow{color:var(--accent)}
+/* desktop layout: sidebar + wide content */
+.shell{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
+.side{background:linear-gradient(170deg,var(--hero-1),var(--hero-2));color:#ffffff;padding:28px 20px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh;overflow:auto}
+.side-brand{font-family:var(--f-display);font-size:30px;font-weight:700;letter-spacing:.06em;color:var(--gold);line-height:1;display:flex;flex-direction:column;gap:6px}
+.side-brand small{font-family:var(--f-body);font-size:13px;letter-spacing:0;font-weight:400;color:rgba(255,255,255,.75)}
+.side .who{display:flex;flex-direction:column;gap:2px;margin-top:18px;padding-top:18px;border-top:1px solid rgba(255,255,255,.18)}
+.side .who b{font-family:var(--f-display);font-size:24px;line-height:1.1}
+.side .who span{color:rgba(255,255,255,.78);font-size:14px}
+.side-label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.7);font-weight:700;margin-top:6px}
+.side select{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#ffffff;border-radius:8px;padding:7px 8px;margin-top:-8px}
+.side select option{color:#121a33;background:#ffffff}
+.side .ph-nav{display:flex;flex-direction:column;gap:4px;margin-top:14px;background:none;border:0;grid-template-columns:none}
+.side .ph-nav button{border:0;border-radius:10px;padding:11px 14px;text-align:left;font-family:var(--f-display);font-size:19px;letter-spacing:.03em;color:rgba(255,255,255,.82);background:none;cursor:pointer}
+.side .ph-nav button:hover{background:rgba(255,255,255,.1);color:#ffffff}
+.side .ph-nav button[aria-selected="true"]{background:#ffffff;color:var(--hero-2);font-weight:700}
+.main{padding:32px 40px 48px;min-width:0}
+.main-head{max-width:1200px;margin:0 auto 20px}
+.main-head h1{font-size:40px;line-height:1.05}
+.main-head p{margin:6px 0 0;color:var(--muted);max-width:70ch}
+#screen{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px;align-items:start;overflow:visible;padding:0;background:none}
+#screen > .note,#screen > form,#screen > .empty,#screen > .wide,#screen > span{grid-column:1/-1}
+#screen > .btn{grid-column:1/-1;justify-self:start}
+#screen > form{max-width:860px}
+#screen > form:not(.card){background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 24px;box-shadow:0 1px 2px rgba(18,26,51,.06)}
+#screen .log-row{grid-template-columns:1fr 120px 120px !important;gap:12px}
+#screen .log-row input{padding:8px 10px}
+.card{padding:18px 20px;border-radius:14px}
+.card h3{font-size:24px}
+@media (max-width:860px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;height:auto;padding:18px 16px}
+  .side .who{margin-top:6px;padding-top:10px}
+  .side .ph-nav{flex-direction:row;flex-wrap:wrap}
+  .side .ph-nav button{font-size:16px;padding:8px 12px}
+  .main{padding:20px 16px 40px}
+  .main-head h1{font-size:30px}
+  #screen{grid-template-columns:minmax(0,1fr)}
+  #screen .log-row{grid-template-columns:1fr 80px 70px !important}
+}
 /* app-only layout */
 body{padding:0}
 .app{min-height:100vh;min-height:100dvh;display:flex;justify-content:center;align-items:center;padding:20px 16px}
@@ -191,22 +230,24 @@ body{padding:0}
 </style>
 </head>
 <body>
-<main class="app">
-    <section class="phone" aria-label="App del jugador">
-      <div class="ph-head">
-        <div class="who"><span class="brand">FUTGROWTH</span><b id="whoName">—</b><span id="whoSub"></span></div>
-        <select id="userSel" aria-label="Cambiar de jugador"></select>
-      </div>
-      <div class="ph-body" id="screen"></div>
-      <nav class="ph-nav" role="tablist">
-        <button role="tab" data-tab="perfil" aria-selected="true">Perfil</button>
-        <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
-        <button role="tab" data-tab="sesion" aria-selected="false">Sesión</button>
-        <button role="tab" data-tab="progreso" aria-selected="false">Progreso</button>
-      </nav>
-    </section>
-
-    </main>
+<div class="shell">
+  <aside class="side">
+    <div class="side-brand">FUTGROWTH<small>Entrenamiento para futbolistas</small></div>
+    <div class="who"><b id="whoName">—</b><span id="whoSub"></span></div>
+    <label class="side-label" for="userSel">Jugador</label>
+    <select id="userSel"></select>
+    <nav class="ph-nav" role="tablist" aria-label="Secciones">
+      <button role="tab" data-tab="perfil" aria-selected="true">Perfil</button>
+      <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
+      <button role="tab" data-tab="sesion" aria-selected="false">Sesión</button>
+      <button role="tab" data-tab="progreso" aria-selected="false">Progreso</button>
+    </nav>
+  </aside>
+  <main class="main">
+    <header class="main-head"><h1 id="secTitle">Perfil</h1><p id="secSub"></p></header>
+    <div class="ph-body" id="screen"></div>
+  </main>
+</div>
 
 <script>
 (function(){
@@ -468,6 +509,9 @@ function renderHead(){
 function render(){
   document.querySelectorAll(".ph-nav button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===tab)));
   renderHead();
+  const TT={perfil:["Perfil","Tus datos, lesiones y objetivos. Con ellos se prepara tu plan."],plan:["Plan de entrenamiento","Tres sesiones por semana según el día de partido."],sesion:["Sesión de hoy","Registra los kilos y el tiempo de cada ejercicio."],progreso:["Progreso","Cómo evolucionan tus cargas semana a semana."]};
+  document.getElementById("secTitle").textContent=formOpen&&!user()?"Alta de jugador":TT[tab][0];
+  document.getElementById("secSub").textContent=formOpen&&!user()?"Rellena el perfil del jugador nuevo.":TT[tab][1];
   const scr=document.getElementById("screen");
   scr.innerHTML=(flashMsg?`<div class="note ${flashMsg[0]}">${flashMsg[1]}</div>`:"")+({perfil:viewPerfil,plan:viewPlan,sesion:viewSesion,progreso:viewProgreso}[tab])();
   bind[tab]&&bind[tab](scr);
@@ -525,7 +569,7 @@ function viewProgreso(){
     const bars=arr.map(([f,kg])=>`<span title="${fmtDate(f)}: ${num(kg)} kg" style="display:inline-block;width:10px;margin-right:3px;vertical-align:bottom;background:var(--accent);border-radius:2px;height:${Math.max(4,Math.round(kg/max*28))}px"></span>`).join("");
     return `<div class="ex"><div class="ex-top"><b>${e.nombre}</b><span class="dose">${arr.map(a=>num(a[1])).join(" → ")} kg</span></div>
       <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px"><span aria-hidden="true">${bars}</span><span class="small ${d>0?"delta-up":d<0?"delta-down":"muted"}">${d>0?"+":""}${num(d)} kg desde ${fmtDate(arr[0][0])}</span></div></div>`}).join("");
-  return `<div class="card"><span class="eyebrow">Evolución de cargas</span>
+  return `<div class="card wide"><span class="eyebrow">Evolución de cargas</span>
     <span class="small muted">${sesDone} sesiones completadas. Así suben los kilos que mueves en cada ejercicio cumpliendo su RIR, RPE o velocidad.</span>${rows}</div>`;
 }
 function activePlan(){return by("PLAN",p=>p.id_usuario===cur&&p.estado==="activo")[0]}
@@ -553,7 +597,7 @@ function taskLine(t,u,editable){
 }
 function viewPlan(){
   const u=user(), p=activePlan();
-  const form=`<form id="fPlan" class="card"><span class="eyebrow">Generar plan nuevo</span>
+  const form=`<form id="fPlan" class="card wide"><span class="eyebrow">Generar plan nuevo</span>
      <div class="row2"><label class="f">Fase<select id="p_fase"><option>pretemporada</option><option selected>competición</option><option>transición</option></select></label>
      <label class="f">Empieza el lunes<input id="p_ini" type="date" value="${mondayOf(today())}"></label></div>
      <span class="small muted">Prepara 3 sesiones por semana según tu posición, tus objetivos y tus lesiones.</span>
@@ -562,7 +606,7 @@ function viewPlan(){
   const disc=p.__disc||scoreExercises(u).discarded;
   const ss=by("SESION",s=>s.id_plan===p.id_plan).sort((a,b)=>a.fecha<b.fecha?1:-1);
   const canNext=ss.slice(0,3).some(s=>s.completada==="sí");
-  return `<div class="card"><span class="eyebrow">Plan activo</span><h3>${p.fase_temporada[0].toUpperCase()+p.fase_temporada.slice(1)}</h3>
+  return `<div class="card wide"><span class="eyebrow">Plan activo</span><h3>${p.fase_temporada[0].toUpperCase()+p.fase_temporada.slice(1)}</h3>
      <span class="small muted">${fmtDate(p.fecha_inicio)} → ${fmtDate(p.fecha_fin)} · partido el domingo · ${ss.length} sesiones, las más recientes arriba. En las pendientes puedes cambiar cómo se controla cada ejercicio.</span></div>
    <button class="btn primary" type="button" id="btnNext" ${canNext?"":"disabled"}>Generar la semana siguiente</button>
    ${canNext?"":`<span class="small muted">Completa al menos una sesión de la última semana para generar la siguiente.</span>`}
