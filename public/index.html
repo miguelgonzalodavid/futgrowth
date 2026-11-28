@@ -333,7 +333,7 @@ const BLOCKS=[
   {key:"B",nombre:"Potencia y velocidad",md:-2,offset:4,obj:[2,3],rpe:7,n:4}];
 
 // ---------- state ----------
-let DB, cur, tab="perfil", ops={}, touched={}, selTable="TAREAS", formOpen=false, flashMsg=null;
+let DB, cur, tab="perfil", ops={}, touched={}, selTable="TAREAS", formOpen=false, flashMsg=null, lesForm=false;
 const today=()=>new Date().toISOString().slice(0,10);
 const by=(t,f)=>DB[t].filter(f);
 const one=(t,f)=>DB[t].find(f);
@@ -352,6 +352,12 @@ function del(t,row){DB[t]=DB[t].filter(r=>r!==row);ops.list.push(["DELETE",t,row
 function clearNew(){for(const t in DB)DB[t].forEach(r=>delete r.__new)}
 
 // ---------- domain logic ----------
+const BASE_LES=6;
+const normZ=z=>String(z||"").trim().toLowerCase();
+function exLesions(exId){
+  const k=KNOW[exId], zones=new Set(DB.LESION.filter(l=>k.les.includes(l.id_lesion)).map(l=>normZ(l.zona_corporal)));
+  return DB.LESION.filter(l=>k.les.includes(l.id_lesion)||(l.id_lesion>BASE_LES&&zones.has(normZ(l.zona_corporal)))).map(l=>l.id_lesion);
+}
 function relevantInjuries(u){return by("SUFRE",s=>s.id_usuario===u&&(s.estado!=="recuperada"||s.recurrente==="sí"))}
 function scoreExercises(user){
   const ed=age(user.fecha_nacimiento);
@@ -361,8 +367,9 @@ function scoreExercises(user){
   for(const e of DB.EJERCICIO){
     const k=KNOW[e.id_ejercicio]; let score=0;
     if(e.edad_minima>ed){discarded.push([e,`edad mínima ${e.edad_minima} años`]);continue}
-    score+=3*k.les.filter(l=>inj.includes(l)).length+2*k.obj.filter(o=>objs.includes(o)).length+(k.pos.includes(user.id_posicion)?2:0);
-    out.push({e,score,prev:k.les.some(l=>inj.includes(l))});
+    const el=exLesions(e.id_ejercicio);
+    score+=3*el.filter(l=>inj.includes(l)).length+2*k.obj.filter(o=>objs.includes(o)).length+(k.pos.includes(user.id_posicion)?2:0);
+    out.push({e,score,prev:el.some(l=>inj.includes(l))});
   }
   out.sort((a,b)=>b.score-a.score||a.e.id_ejercicio-b.e.id_ejercicio);
   return {list:out,discarded};
@@ -408,7 +415,7 @@ function newTask(s,exId,orden,d,kind,values){
   const k=KNOW[exId], g=one("EJERCICIO",e=>e.id_ejercicio===exId).grupo_muscular;
   k.pos.forEach(p=>ins("RECOMENDADO_PARA",{id_posicion:p,id_tarea:t.id_tarea,grupo_muscular:g}));
   k.obj.forEach(o=>ins("DESARROLLA",{id_objetivo:o,id_tarea:t.id_tarea,grupo_muscular:g}));
-  k.les.forEach(l=>ins("PREVIENE_MEJORA",{id_lesion:l,id_tarea:t.id_tarea,grupo_muscular:g}));
+  exLesions(exId).forEach(l=>ins("PREVIENE_MEJORA",{id_lesion:l,id_tarea:t.id_tarea,grupo_muscular:g}));
   insParam(kind,t,values);
   return t;
 }
@@ -517,7 +524,7 @@ function render(){
   bind[tab]&&bind[tab](scr);
   renderDB();
 }
-function go(t){tab=t;flashMsg=null;formOpen=false;render();document.getElementById("screen").scrollTop=0}
+function go(t){tab=t;flashMsg=null;formOpen=false;lesForm=false;render();document.getElementById("screen").scrollTop=0}
 
 function viewPerfil(){
   if(formOpen)return viewRegistro();
@@ -528,10 +535,28 @@ function viewPerfil(){
     <dt>Peso · altura</dt><dd>${num(u.peso_kg)} kg · ${u.altura_cm} cm</dd><dt>Pie</dt><dd>${u.pie_dominante}</dd><dt>Nivel</dt><dd>${u.nivel}</dd></dl>
     <span class="small muted">${esc(pos.demandas)}</span></div>
   <div class="card"><span class="eyebrow">Lesiones</span>${les.length?les.map(s=>{const l=one("LESION",x=>x.id_lesion===s.id_lesion);const rel=s.estado!=="recuperada"||s.recurrente==="sí";
-    return `<div><b>${l.nombre}</b><div class="chips"><span class="chip">${s.gravedad}</span><span class="chip">${s.estado}</span>${s.recurrente==="sí"?'<span class="chip warn">recurrente</span>':""}<span class="chip ${rel?"warn":"ok"}">${rel?"cuenta para el plan":"no condiciona el plan"}</span></div><span class="small muted">Última: ${fmtDate(s.fecha_ultima)}</span></div>`}).join(""):'<span class="muted">Sin lesiones registradas</span>'}</div>
+    return `<div><b>${l.nombre}</b><div class="chips"><span class="chip">${s.gravedad}</span><span class="chip">${s.estado}</span>${s.recurrente==="sí"?'<span class="chip warn">recurrente</span>':""}<span class="chip ${rel?"warn":"ok"}">${rel?"cuenta para el plan":"no condiciona el plan"}</span></div><span class="small muted">Última: ${fmtDate(s.fecha_ultima)}</span></div>`}).join(""):'<span class="muted">Sin lesiones registradas</span>'}${lesForm?lesFormHtml(u):'<button class="btn small" type="button" id="btnAddLes" style="align-self:flex-start">+ Añadir lesión</button>'}</div>
   <div class="card"><span class="eyebrow">Qué quiero mejorar</span><div class="chips">${obj.map(p=>`<span class="chip acc">${one("OBJETIVO_MEJORA",o=>o.id_objetivo===p.id_objetivo).nombre}</span>`).join("")||'<span class="muted">Sin objetivos</span>'}</div></div>
   <button class="btn" type="button" id="btnNew">Dar de alta a otro jugador</button>
   <button class="btn small" type="button" id="btnReset" style="align-self:center;border:0;background:none;color:var(--muted)">Volver a los datos de ejemplo</button>`;
+}
+function lesFormHtml(u){
+  const mine=by("SUFRE",x=>x.id_usuario===u.id_usuario).map(x=>x.id_lesion);
+  const avail=DB.LESION.filter(l=>!mine.includes(l.id_lesion));
+  const zonas=[...new Set(DB.LESION.map(l=>l.zona_corporal).filter(Boolean))];
+  return `<form id="fLes" style="border-top:1px dashed var(--line);padding-top:12px;margin-top:4px">
+    <label class="f">Lesión<select id="l_sel">${avail.map(l=>`<option value="${l.id_lesion}">${esc(l.nombre)}</option>`).join("")}<option value="new"${avail.length?"":" selected"}>Otra lesión (escribirla)…</option></select></label>
+    <div id="l_new" ${avail.length?"hidden":""} style="display:flex;flex-direction:column;gap:10px">
+      <label class="f">Nombre de la lesión<input id="l_nombre" placeholder="Por ejemplo: Fractura de metatarsiano"></label>
+      <div class="row2"><label class="f">Zona corporal<input id="l_zona" list="l_zonas" placeholder="Por ejemplo: Pie"><datalist id="l_zonas">${zonas.map(z=>`<option value="${esc(z)}"></option>`).join("")}</datalist></label>
+      <label class="f">Tipo<select id="l_tipo"><option>Muscular</option><option>Ligamentosa</option><option>Tendinosa</option><option>Ósea</option><option>Articular</option><option>Otra</option></select></label></div>
+    </div>
+    <div class="row2"><label class="f">Gravedad<select id="l_grav"><option>leve</option><option selected>moderada</option><option>grave</option></select></label>
+    <label class="f">Estado<select id="l_est"><option>activa</option><option selected>en readaptación</option><option>recuperada</option></select></label></div>
+    <div class="row2"><label class="f">Fecha de la última<input id="l_fecha" type="date" value="${today()}"></label>
+    <label class="f" style="flex-direction:row;align-items:center;gap:8px;margin-top:18px"><input id="l_rec" type="checkbox" style="width:auto"> Es recurrente</label></div>
+    <div class="row2"><button class="btn" type="button" id="l_cancel">Cancelar</button><button class="btn primary" type="submit">Guardar lesión</button></div>
+  </form>`;
 }
 function viewRegistro(){
   const pos=DB.POSICION.map(p=>`<option value="${p.id_posicion}"${p.id_posicion===5?" selected":""}>${p.nombre}</option>`).join("");
@@ -638,6 +663,23 @@ function viewSesion(){
 const bind={
   perfil(scr){
     const n=scr.querySelector("#btnNew"); if(n)n.onclick=()=>{formOpen=true;cur=null;flashMsg=null;render()};
+    const al=scr.querySelector("#btnAddLes"); if(al)al.onclick=()=>{lesForm=true;flashMsg=null;render()};
+    const fl=scr.querySelector("#fLes"); if(fl){
+      const sel=fl.querySelector("#l_sel"); sel.onchange=()=>{fl.querySelector("#l_new").hidden=sel.value!=="new"};
+      fl.querySelector("#l_cancel").onclick=()=>{lesForm=false;render()};
+      fl.onsubmit=ev=>{ev.preventDefault();const u=user();let idL;
+        if(sel.value==="new"){
+          const nombre=fl.querySelector("#l_nombre").value.trim();
+          if(!nombre){flashMsg=["","Escribe el nombre de la lesión para guardarla."];render();return}
+          const ya=DB.LESION.find(l=>l.nombre.trim().toLowerCase()===nombre.toLowerCase());
+          if(ya&&by("SUFRE",x=>x.id_usuario===u.id_usuario&&x.id_lesion===ya.id_lesion).length){flashMsg=["",`${esc(ya.nombre)} ya está en tu perfil.`];render();return}
+          clearNew();begin("Añadir lesión");
+          idL=ya?ya.id_lesion:ins("LESION",{id_lesion:nextId("LESION","id_lesion"),nombre,zona_corporal:fl.querySelector("#l_zona").value.trim()||null,tipo:fl.querySelector("#l_tipo").value}).id_lesion;
+        } else {clearNew();begin("Añadir lesión");idL=+sel.value}
+        ins("SUFRE",{id_lesion:idL,id_usuario:u.id_usuario,fecha_ultima:fl.querySelector("#l_fecha").value||null,gravedad:fl.querySelector("#l_grav").value,recurrente:fl.querySelector("#l_rec").checked?"sí":"no",estado:fl.querySelector("#l_est").value});
+        lesForm=false;const nm=one("LESION",l=>l.id_lesion===idL).nombre;
+        flashMsg=["ok",`${esc(nm)} añadida a tu perfil. Para tenerla en cuenta en los ejercicios, rehaz el plan en la pestaña Plan.`];render()};
+    }
     const rs=scr.querySelector("#btnReset"); if(rs)rs.onclick=()=>{seed();tab="perfil";formOpen=false;flashMsg=null;render()};
     const f=scr.querySelector("#fReg"); if(!f)return;
     f.querySelectorAll('input[name=les]').forEach(cb=>cb.onchange=()=>{f.querySelector(`[data-les="${cb.value}"]`).hidden=!cb.checked});
@@ -672,7 +714,7 @@ const bind={
   }
 };
 document.querySelectorAll(".ph-nav button").forEach(b=>b.onclick=()=>{if(formOpen&&!user()){cur=DB.USUARIO[0].id_usuario}go(b.dataset.tab)});
-document.getElementById("userSel").onchange=e=>{if(e.target.value==="new"){formOpen=true;cur=null;tab="perfil";flashMsg=null}else{cur=+e.target.value;formOpen=false;flashMsg=null}render()};
+document.getElementById("userSel").onchange=e=>{lesForm=false;if(e.target.value==="new"){formOpen=true;cur=null;tab="perfil";flashMsg=null}else{cur=+e.target.value;formOpen=false;flashMsg=null}render()};
 
 if(!load())seed(); render();
 })();
