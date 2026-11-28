@@ -1,0 +1,558 @@
+FUTGROWTH SIMPLIFICADO
+{
+  "entidades": [
+    {
+      "id": "emwawxzlcn61",
+      "nombre": "Usuario",
+      "atributos": [
+        "id_usuario",
+        "nombre",
+        "email",
+        "fecha_nacimiento",
+        "sexo",
+        "peso_kg",
+        "altura_cm",
+        "pie_dominante",
+        "nivel",
+        "id_posicion"
+      ],
+      "clave": [
+        "id_usuario"
+      ],
+      "foranea": [
+        "id_posicion"
+      ],
+      "x": 1307,
+      "y": 81,
+      "ab": {
+        "dx": -4,
+        "dy": -3
+      }
+    },
+    {
+      "id": "emwax056i8a2",
+      "nombre": "Posición",
+      "atributos": [
+        "id_posicion",
+        "nombre",
+        "demandas"
+      ],
+      "clave": [
+        "id_posicion"
+      ],
+      "foranea": [],
+      "x": 768,
+      "y": 79
+    },
+    {
+      "id": "emwax1u5xar9",
+      "nombre": "Objetivo de mejora de hab. específica",
+      "atributos": [
+        "id_objetivo",
+        "nombre"
+      ],
+      "clave": [
+        "id_objetivo"
+      ],
+      "foranea": [],
+      "x": 628,
+      "y": 262
+    },
+    {
+      "id": "emwax2kla1wx",
+      "nombre": "Lesión",
+      "atributos": [
+        "id_lesion",
+        "nombre",
+        "zona_corporal",
+        "tipo"
+      ],
+      "clave": [
+        "id_lesion"
+      ],
+      "foranea": [],
+      "x": 774,
+      "y": 463
+    },
+    {
+      "id": "emwax3gphb4m",
+      "nombre": "Tareas",
+      "atributos": [
+        "id_ejercicio",
+        "id_sesion",
+        "id_tarea",
+        "orden",
+        "series",
+        "repeticiones",
+        "carga_real_kg",
+        "tiempo_ejecucion",
+        "descanso_s",
+        "parametro_elegible"
+      ],
+      "clave": [
+        "id_tarea"
+      ],
+      "foranea": [
+        "id_ejercicio",
+        "id_sesion"
+      ],
+      "x": 320,
+      "y": 631,
+      "ab": {
+        "dx": 11,
+        "dy": 41
+      }
+    },
+    {
+      "id": "emwax4k0svfh",
+      "nombre": "Ejercicio",
+      "atributos": [
+        "id_ejercicio",
+        "nombre",
+        "grupo_muscular",
+        "material",
+        "edad_minima",
+        "url_video"
+      ],
+      "clave": [
+        "id_ejercicio"
+      ],
+      "foranea": [],
+      "x": 172,
+      "y": 893
+    },
+    {
+      "id": "emwax569uh9r",
+      "nombre": "Parámetros encoder",
+      "atributos": [
+        "id_parametro_encoder",
+        "id_tarea",
+        "v_minima",
+        "v_maxima"
+      ],
+      "clave": [
+        "id_parametro_encoder"
+      ],
+      "foranea": [
+        "id_tarea"
+      ],
+      "x": 434,
+      "y": 966
+    },
+    {
+      "id": "emwax5pyw9j0",
+      "nombre": "Parámetros RIR",
+      "atributos": [
+        "id_parametro_rir",
+        "id_tarea",
+        "rir_objetivo"
+      ],
+      "clave": [
+        "id_parametro_rir"
+      ],
+      "foranea": [
+        "id_tarea"
+      ],
+      "x": 690,
+      "y": 964
+    },
+    {
+      "id": "emwax6acxj5i",
+      "nombre": "Parámetros RPE",
+      "atributos": [
+        "id_parametro_rpe",
+        "id_tarea",
+        "rpe_objetivo"
+      ],
+      "clave": [
+        "id_parametro_rpe"
+      ],
+      "foranea": [
+        "id_tarea"
+      ],
+      "x": 958,
+      "y": 972
+    },
+    {
+      "id": "emwax7gtkiz3",
+      "nombre": "Sesión",
+      "atributos": [
+        "id_sesion",
+        "id_plan",
+        "fecha",
+        "dia_respecto_partido",
+        "completada",
+        "rpe_objetivo_sesion"
+      ],
+      "clave": [
+        "id_sesion"
+      ],
+      "foranea": [
+        "id_plan"
+      ],
+      "x": 1283,
+      "y": 669
+    },
+    {
+      "id": "emwax88xleu5",
+      "nombre": "Plan",
+      "atributos": [
+        "id_plan",
+        "fecha_inicio",
+        "fecha_fin",
+        "fase_temporada",
+        "estado",
+        "id_usuario"
+      ],
+      "clave": [
+        "id_plan"
+      ],
+      "foranea": [
+        "id_usuario"
+      ],
+      "x": 1263,
+      "y": 398
+    }
+  ],
+  "correspondencias": [
+    {
+      "id": "rmwaxci52d5x",
+      "nombre": "Juega en",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 1039,
+      "y": 80,
+      "conexiones": [
+        {
+          "entidad": "emwawxzlcn61",
+          "cardinalidad": "N",
+          "obligatoria": true
+        },
+        {
+          "entidad": "emwax056i8a2",
+          "cardinalidad": "1",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmwaxey64hut",
+      "nombre": "Persigue",
+      "atributos": [
+        "id_objetivo",
+        "id_usuario"
+      ],
+      "clave": [
+        "id_objetivo",
+        "id_usuario"
+      ],
+      "foranea": [
+        "id_objetivo",
+        "id_usuario"
+      ],
+      "x": 1010,
+      "y": 286,
+      "conexiones": [
+        {
+          "entidad": "emwawxzlcn61",
+          "cardinalidad": "M",
+          "obligatoria": false,
+          "ruta": {
+            "pr": "r",
+            "pe": "r",
+            "pos": 1414
+          }
+        },
+        {
+          "entidad": "emwax1u5xar9",
+          "cardinalidad": "N",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmwaxh2wfcbp",
+      "nombre": "Sufre",
+      "atributos": [
+        "id_lesion",
+        "id_usuario",
+        "fecha_ultima",
+        "gravedad",
+        "recurrente",
+        "estado"
+      ],
+      "clave": [
+        "id_lesion",
+        "id_usuario"
+      ],
+      "foranea": [
+        "id_usuario",
+        "id_lesion"
+      ],
+      "x": 1002,
+      "y": 464,
+      "conexiones": [
+        {
+          "entidad": "emwawxzlcn61",
+          "cardinalidad": "M",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwax2kla1wx",
+          "cardinalidad": "N",
+          "obligatoria": false
+        }
+      ],
+      "ab": {
+        "dx": -22,
+        "dy": 7
+      }
+    },
+    {
+      "id": "rmwaxjsxt679",
+      "nombre": "Recomendado para",
+      "atributos": [
+        "id_posicion",
+        "id_tarea",
+        "grupo_muscular"
+      ],
+      "clave": [
+        "id_posicion",
+        "id_tarea"
+      ],
+      "foranea": [
+        "id_posicion",
+        "id_tarea"
+      ],
+      "x": 284,
+      "y": 105,
+      "conexiones": [
+        {
+          "entidad": "emwax056i8a2",
+          "cardinalidad": "M",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwax3gphb4m",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmwaxl4snk7p",
+      "nombre": "Desarrolla",
+      "atributos": [
+        "id_objetivo",
+        "id_tarea",
+        "grupo_muscular"
+      ],
+      "clave": [
+        "id_objetivo",
+        "id_tarea"
+      ],
+      "foranea": [
+        "id_objetivo",
+        "id_tarea"
+      ],
+      "x": 308,
+      "y": 285,
+      "conexiones": [
+        {
+          "entidad": "emwax1u5xar9",
+          "cardinalidad": "M",
+          "obligatoria": true
+        },
+        {
+          "entidad": "emwax3gphb4m",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmwaxn83kyr5",
+      "nombre": "Previene/mejora",
+      "atributos": [
+        "id_lesion",
+        "id_tarea",
+        "grupo_muscular"
+      ],
+      "clave": [
+        "id_lesion",
+        "id_tarea"
+      ],
+      "foranea": [
+        "id_lesion",
+        "id_tarea"
+      ],
+      "x": 485,
+      "y": 487,
+      "conexiones": [
+        {
+          "entidad": "emwax2kla1wx",
+          "cardinalidad": "M",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwax3gphb4m",
+          "cardinalidad": "N",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmway9bxxss0",
+      "nombre": "Usa",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 60,
+      "y": 766,
+      "conexiones": [
+        {
+          "entidad": "emwax3gphb4m",
+          "cardinalidad": "N",
+          "obligatoria": true
+        },
+        {
+          "entidad": "emwax4k0svfh",
+          "cardinalidad": "1",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmwayaj5qagx",
+      "nombre": "Incluye",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 731,
+      "y": 613,
+      "conexiones": [
+        {
+          "entidad": "emwax3gphb4m",
+          "cardinalidad": "N",
+          "obligatoria": true
+        },
+        {
+          "entidad": "emwax7gtkiz3",
+          "cardinalidad": "1",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmwaybm1ib1e",
+      "nombre": "Tiene",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 491,
+      "y": 812,
+      "conexiones": [
+        {
+          "entidad": "emwax3gphb4m",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwax569uh9r",
+          "cardinalidad": "1",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmwaybrz77m7",
+      "nombre": "Tiene",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 688,
+      "y": 809,
+      "conexiones": [
+        {
+          "entidad": "emwax3gphb4m",
+          "cardinalidad": "1",
+          "obligatoria": false,
+          "ruta": {
+            "pr": "t",
+            "pe": "b",
+            "pos": 684
+          }
+        },
+        {
+          "entidad": "emwax5pyw9j0",
+          "cardinalidad": "1",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmwaybvgmdkf",
+      "nombre": "Tiene",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 950,
+      "y": 837,
+      "conexiones": [
+        {
+          "entidad": "emwax3gphb4m",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwax6acxj5i",
+          "cardinalidad": "1",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmwayfyet5ki",
+      "nombre": "Se divide en",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 1308,
+      "y": 576,
+      "conexiones": [
+        {
+          "entidad": "emwax7gtkiz3",
+          "cardinalidad": "N",
+          "obligatoria": true
+        },
+        {
+          "entidad": "emwax88xleu5",
+          "cardinalidad": "1",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmwaygzg4hll",
+      "nombre": "Recibe",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 1342,
+      "y": 321,
+      "conexiones": [
+        {
+          "entidad": "emwawxzlcn61",
+          "cardinalidad": "1",
+          "obligatoria": true
+        },
+        {
+          "entidad": "emwax88xleu5",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ]
+    }
+  ]
+}
