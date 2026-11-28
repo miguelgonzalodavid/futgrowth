@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FUTGROWTH simulador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: two working panes side by side — the player's phone app on the left, the live database on the right; stacked on phones. */
+:root{
+  --bg:#eef2ef; --surface:#ffffff; --surface-2:#f6f8f6; --ink:#16201a; --muted:#5a6a60; --line:#d3dcd6;
+  --accent:#d9531a; --accent-soft:#fbe6dc; --accent-ink:#ffffff;
+  --turf:#1d6a42; --turf-soft:#dcefe3; --warn:#9a6512; --warn-soft:#f7ecd6; --bad:#b4372a; --bad-soft:#f7e0dc;
+  --flash:#fff1c2;
+  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1411; --surface:#161f1a; --surface-2:#1c2620; --ink:#e4ece6; --muted:#93a399; --line:#2b3831;
+  --accent:#ff7a3d; --accent-soft:#3a2216; --accent-ink:#1a0d06;
+  --turf:#5cc78f; --turf-soft:#173325; --warn:#e3ac52; --warn-soft:#352812; --bad:#f07565; --bad-soft:#3b1d18;
+  --flash:#3d3510; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1411; --surface:#161f1a; --surface-2:#1c2620; --ink:#e4ece6; --muted:#93a399; --line:#2b3831;
+  --accent:#ff7a3d; --accent-soft:#3a2216; --accent-ink:#1a0d06;
+  --turf:#5cc78f; --turf-soft:#173325; --warn:#e3ac52; --warn-soft:#352812; --bad:#f07565; --bad-soft:#3b1d18;
+  --flash:#3d3510; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+h1,h2,h3{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-wrap:balance;margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+header.top h1{font-size:34px;line-height:1}
+header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.small{padding:5px 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+/* phone */
+.phone{background:var(--surface);border:1px solid var(--line);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;
+  height:780px;max-height:calc(100vh - 40px);min-height:560px;box-shadow:0 18px 40px -24px rgba(0,0,0,.35);width:100%;max-width:400px;justify-self:center;position:sticky;top:12px}
+@media (max-width:900px){.phone{position:static;height:720px}}
+.ph-head{padding:16px 18px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ph-head .who{display:flex;flex-direction:column;min-width:0}
+.ph-head .who b{font-family:var(--f-display);font-size:22px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-head .who span{color:var(--muted);font-size:13px}
+.ph-head select{max-width:130px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:5px 6px;font-size:13px}
+.ph-body{flex:1;overflow:auto;padding:16px 18px 20px;display:flex;flex-direction:column;gap:14px}
+.ph-nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--surface-2)}
+.ph-nav button{border:0;background:none;padding:10px 4px 12px;cursor:pointer;font-family:var(--f-display);font-size:16px;letter-spacing:.03em;color:var(--muted);border-top:3px solid transparent}
+.ph-nav button[aria-selected="true"]{color:var(--ink);border-top-color:var(--accent)}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:700}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface-2);display:flex;flex-direction:column;gap:8px}
+.card h3{font-size:20px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:14px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:12px;border-radius:999px;padding:2px 8px;background:var(--surface);border:1px solid var(--line);white-space:nowrap}
+.chip.ok{background:var(--turf-soft);border-color:transparent;color:var(--turf)}
+.chip.warn{background:var(--warn-soft);border-color:transparent;color:var(--warn)}
+.chip.bad{background:var(--bad-soft);border-color:transparent;color:var(--bad)}
+.chip.acc{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+form{display:flex;flex-direction:column;gap:10px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted);font-weight:600}
+label.f input,label.f select,.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--surface);color:var(--ink);font-weight:400;font-size:15px;width:100%;min-width:0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:8px 10px 10px;margin:0;display:flex;flex-direction:column;gap:8px}
+legend{font-size:13px;font-weight:700;padding:0 4px}
+.opt{display:flex;flex-direction:column;gap:6px;padding:6px 0;border-top:1px dashed var(--line)}
+.opt:first-of-type{border-top:0}
+.opt > label{display:flex;gap:8px;align-items:center;font-size:14px}
+.sub{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-left:24px}
+.sub select,.sub input{border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:var(--surface);font-size:13px;min-width:0;width:100%}
+.ex{border-top:1px solid var(--line);padding:9px 0;display:flex;flex-direction:column;gap:5px}
+.ex:first-of-type{border-top:0;padding-top:2px}
+.ex-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ex-top b{font-weight:700}
+.dose{font-family:var(--f-mono);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sess-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.md{font-family:var(--f-display);font-size:15px;background:var(--ink);color:var(--surface);border-radius:5px;padding:1px 7px;letter-spacing:.04em}
+.note{border-left:3px solid var(--accent);padding:6px 10px;background:var(--accent-soft);border-radius:0 8px 8px 0;font-size:14px}
+.note.ok{border-color:var(--turf);background:var(--turf-soft)}
+.log-row{display:grid;grid-template-columns:1fr 78px 64px;gap:6px;align-items:center}
+.log-row input{border:1px solid var(--line);border-radius:6px;padding:5px 6px;background:var(--surface);font-size:14px;width:100%;min-width:0;font-variant-numeric:tabular-nums}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:10px;align-items:center}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.testrow{display:grid;grid-template-columns:1fr 84px 58px;gap:6px;align-items:center;font-size:14px}
+.testrow input{border:1px solid var(--line);border-radius:6px;padding:5px 6px;background:var(--surface);width:100%;min-width:0;font-variant-numeric:tabular-nums}
+.delta-up{color:var(--turf)} .delta-down{color:var(--bad)}
+
+/* database */
+.db{background:var(--surface);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;min-width:0}
+.db-head{padding:16px 18px 10px;display:flex;flex-direction:column;gap:4px}
+.db-head h2{font-size:26px}
+.ops{margin:0 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);padding:10px 12px;font-family:var(--f-mono);font-size:12.5px;display:flex;flex-direction:column;gap:3px;max-height:210px;overflow:auto}
+.ops .t{font-family:var(--f-body);font-weight:700;font-size:13px;margin-bottom:3px}
+.ops .op{white-space:pre-wrap;word-break:break-word}
+.ops .k{color:var(--accent);font-weight:500}
+.groups{padding:14px 18px 6px;display:flex;flex-direction:column;gap:10px}
+.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.group .gname{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:700;width:100%}
+.tchip{border:1px solid var(--line);background:var(--surface-2);border-radius:7px;padding:4px 8px;cursor:pointer;font-family:var(--f-mono);font-size:12.5px;display:flex;gap:6px;align-items:center}
+.tchip .n{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:11.5px;font-variant-numeric:tabular-nums}
+.tchip.rel{border-style:dashed}
+.tchip[aria-pressed="true"]{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 -2px 0 var(--accent)}
+.tchip.touched{background:var(--flash);border-color:var(--warn)}
+.tview{padding:8px 18px 18px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.tview-h{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between}
+.tview-h h3{font-size:22px;font-family:var(--f-mono);font-weight:500;letter-spacing:0}
+.rule{font-size:12px;color:var(--muted)}
+.tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:440px}
+table{border-collapse:collapse;font-family:var(--f-mono);font-size:12.5px;width:100%}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:var(--surface-2);font-weight:500;z-index:1}
+th.pk{text-decoration:underline;text-underline-offset:3px}
+th.fk{font-style:italic;color:var(--accent)}
+tr.new td{background:var(--flash)}
+td.null{color:var(--muted)}
+.ex .dose{white-space:normal}
+th.dup{color:var(--warn)}
+td.dupc{color:var(--warn)}
+.dupmark,.addmark{font-family:var(--f-body);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;border-radius:4px;padding:1px 5px}
+.dupmark{color:var(--warn);background:var(--warn-soft)}
+.addmark{color:var(--turf);background:var(--turf-soft)}
+.dupnote{color:var(--warn)}
+.addnote{color:var(--turf)}
+.gaps{margin:0 18px 18px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.gaps ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.legend-db{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted);padding:0 18px 16px}
+.legend-db u{color:var(--ink)} .legend-db i{color:var(--accent)}
+@media (prefers-reduced-motion:no-preference){.tchip.touched{animation:pulse 1.4s ease-out 2}
+@keyframes pulse{0%{box-shadow:0 0 0 0 var(--warn)}100%{box-shadow:0 0 0 6px transparent}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>FUTGROWTH · simulador de la app</h1>
+      <span class="eyebrow">Hecho a partir de vuestro modelo FUTGROWTH SIMPLIFICADO (JSON del 28 de noviembre): sin tests, con tareas y parámetros encoder, RIR y RPE</span>
+      <p>Cada acción en el móvil escribe en las tablas que salen del modelo entidad-correspondencia. A la derecha ves qué filas se insertan o se actualizan y en qué relación.</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="btnReset" type="button">Volver a los datos de ejemplo</button>
+    </div>
+  </header>
+  <div class="grid">
+    <section class="phone" aria-label="App del jugador">
+      <div class="ph-head">
+        <div class="who"><b id="whoName">—</b><span id="whoSub"></span></div>
+        <select id="userSel" aria-label="Cambiar de jugador"></select>
+      </div>
+      <div class="ph-body" id="screen"></div>
+      <nav class="ph-nav" role="tablist">
+        <button role="tab" data-tab="perfil" aria-selected="true">Perfil</button>
+        <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
+        <button role="tab" data-tab="sesion" aria-selected="false">Sesión</button>
+        <button role="tab" data-tab="progreso" aria-selected="false">Progreso</button>
+      </nav>
+    </section>
+
+    <section class="db" aria-label="Base de datos">
+      <div class="db-head">
+        <span class="eyebrow">Base de datos relacional · 16 tablas sacadas de vuestro modelo</span>
+        <h2>Lo que guarda la app</h2>
+      </div>
+      <div class="ops" id="ops" aria-live="polite"></div>
+      <div class="groups" id="groups"></div>
+      <div class="tview" id="tview"></div>
+      <div class="gaps"><span class="eyebrow">Cómo funciona la app con vuestro modelo</span><ul>
+        <li>Sin la entidad Test, las cargas se autorregulan: cada tarea se controla con RIR, RPE o encoder, y el jugador elige el peso con el que cumple ese objetivo. Como referencia, la app le propone los kilos que movió la última vez en ese ejercicio (salen de carga_real_kg en TAREAS).</li>
+        <li>Recomendado para, desarrolla y previene/mejora unen TAREAS, como en vuestro modelo. Para elegir los ejercicios, la app usa su propio conocimiento de cada ejercicio (programado en el código) y, al crear cada tarea, guarda en esas tres tablas para qué posiciones, objetivos y lesiones sirve.</li>
+        <li>La progresión se ve en la pestaña Progreso con los kilos de cada ejercicio semana a semana. El modelo no guarda el RIR, el RPE ni la velocidad reales, así que la app no puede saber si un peso resultó demasiado fácil o difícil: eso lo decide el jugador al elegir la carga.</li>
+        <li>grupo_muscular se guarda también en las tres tablas de correspondencias, aunque ya está en EJERCICIO.</li>
+      </ul></div>
+      <div class="legend-db"><span><u>subrayado</u> = clave primaria</span><span><i>cursiva</i> = clave ajena</span><span>borde discontinuo = tabla de una correspondencia m:n (regla 6)</span><span><b class="dupmark">repetido</b> = dato guardado en otra tabla</span><span>fondo amarillo = fila nueva o modificada en la última acción</span></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+// ---------- schema: FUTGROWTH SIMPLIFICADO (JSON, 28 nov) ----------
+const DUP_EJ="dato repetido: ya está en EJERCICIO, al que se llega por la tarea";
+const SCHEMA = {
+  POSICION:{pk:["id_posicion"],cols:["id_posicion","nombre","demandas"],rule:"Entidad"},
+  LESION:{pk:["id_lesion"],cols:["id_lesion","nombre","zona_corporal","tipo"],rule:"Entidad"},
+  OBJETIVO_MEJORA:{pk:["id_objetivo"],cols:["id_objetivo","nombre"],rule:"Entidad · Objetivo de mejora de hab. específica"},
+  EJERCICIO:{pk:["id_ejercicio"],cols:["id_ejercicio","nombre","grupo_muscular","material","edad_minima","url_video"],rule:"Entidad"},
+  USUARIO:{pk:["id_usuario"],fk:["id_posicion"],cols:["id_usuario","nombre","email","fecha_nacimiento","sexo","peso_kg","altura_cm","pie_dominante","nivel","id_posicion"],rule:"Regla 4 · recibe la clave de POSICION (juega en, 1:n)"},
+  SUFRE:{pk:["id_lesion","id_usuario"],fk:["id_lesion","id_usuario"],cols:["id_lesion","id_usuario","fecha_ultima","gravedad","recurrente","estado"],rule:"Regla 6 · USUARIO m:n LESION",rel:true},
+  PERSIGUE:{pk:["id_objetivo","id_usuario"],fk:["id_objetivo","id_usuario"],cols:["id_objetivo","id_usuario"],rule:"Regla 6 · USUARIO m:n OBJETIVO",rel:true},
+  PLAN:{pk:["id_plan"],fk:["id_usuario"],cols:["id_plan","fecha_inicio","fecha_fin","fase_temporada","estado","id_usuario"],rule:"Regla 4 · recibe la clave de USUARIO (recibe, 1:n)"},
+  SESION:{pk:["id_sesion"],fk:["id_plan"],cols:["id_sesion","id_plan","fecha","dia_respecto_partido","completada","rpe_objetivo_sesion"],rule:"Regla 4 · recibe la clave de PLAN (se divide en, 1:n)"},
+  TAREAS:{pk:["id_tarea"],fk:["id_ejercicio","id_sesion"],cols:["id_tarea","id_ejercicio","id_sesion","orden","series","repeticiones","carga_real_kg","tiempo_ejecucion","descanso_s","parametro_elegible"],rule:"Regla 4 · recibe id_ejercicio (usa, 1:n) e id_sesion (incluye, 1:n)"},
+  RECOMENDADO_PARA:{pk:["id_posicion","id_tarea"],fk:["id_posicion","id_tarea"],cols:["id_posicion","id_tarea","grupo_muscular"],dup:{grupo_muscular:DUP_EJ},rule:"Regla 6 · POSICION m:n TAREAS",rel:true},
+  DESARROLLA:{pk:["id_objetivo","id_tarea"],fk:["id_objetivo","id_tarea"],cols:["id_objetivo","id_tarea","grupo_muscular"],dup:{grupo_muscular:DUP_EJ},rule:"Regla 6 · OBJETIVO m:n TAREAS",rel:true},
+  PREVIENE_MEJORA:{pk:["id_lesion","id_tarea"],fk:["id_lesion","id_tarea"],cols:["id_lesion","id_tarea","grupo_muscular"],dup:{grupo_muscular:DUP_EJ},rule:"Regla 6 · LESION m:n TAREAS",rel:true},
+  PARAMETROS_ENCODER:{pk:["id_parametro_encoder"],fk:["id_tarea"],cols:["id_parametro_encoder","id_tarea","v_minima","v_maxima"],rule:"1:1 · TAREAS tiene PARÁMETROS ENCODER (m/s); la clave ajena va al lado obligatorio"},
+  PARAMETROS_RIR:{pk:["id_parametro_rir"],fk:["id_tarea"],cols:["id_parametro_rir","id_tarea","rir_objetivo"],rule:"1:1 · TAREAS tiene PARÁMETROS RIR; la clave ajena va al lado obligatorio"},
+  PARAMETROS_RPE:{pk:["id_parametro_rpe"],fk:["id_tarea"],cols:["id_parametro_rpe","id_tarea","rpe_objetivo"],rule:"1:1 · TAREAS tiene PARÁMETROS RPE; la clave ajena va al lado obligatorio"},
+};
+const GROUPS = [
+  ["Catálogo (lo carga el equipo técnico)",["POSICION","LESION","OBJETIVO_MEJORA","EJERCICIO"]],
+  ["Jugador",["USUARIO","SUFRE","PERSIGUE"]],
+  ["Entrenamiento",["PLAN","SESION","TAREAS"]],
+  ["Para qué sirve cada tarea",["RECOMENDADO_PARA","DESARROLLA","PREVIENE_MEJORA"]],
+  ["Parámetros de control de la carga (tiene)",["PARAMETROS_ENCODER","PARAMETROS_RIR","PARAMETROS_RPE"]],
+];
+const PARAM_TABLE={encoder:"PARAMETROS_ENCODER",RIR:"PARAMETROS_RIR",RPE:"PARAMETROS_RPE"};
+const PARAM_KEY={encoder:"id_parametro_encoder",RIR:"id_parametro_rir",RPE:"id_parametro_rpe"};
+const PARAM_LABEL={encoder:"Encoder",RIR:"RIR",RPE:"RPE"};
+
+// The app's own knowledge of each exercise (in the code, not in the database): objectives, positions, injuries it helps
+const KNOW={};
+function catalog(){
+  const db={}; for(const t in SCHEMA) db[t]=[];
+  db.POSICION=[
+    {id_posicion:1,nombre:"Portero",demandas:"Saltos, cambios de dirección cortos, fuerza de tren superior"},
+    {id_posicion:2,nombre:"Defensa central",demandas:"Duelos aéreos, fuerza, aceleraciones cortas"},
+    {id_posicion:3,nombre:"Lateral",demandas:"Sprints repetidos, resistencia, centros"},
+    {id_posicion:4,nombre:"Mediocentro",demandas:"Gran volumen de carrera, cambios de ritmo"},
+    {id_posicion:5,nombre:"Extremo",demandas:"Sprint máximo, regate, aceleración"},
+    {id_posicion:6,nombre:"Delantero",demandas:"Potencia, salto, aceleración y disparo"}];
+  db.LESION=[
+    {id_lesion:1,nombre:"Rotura fibrilar de isquiotibiales",zona_corporal:"Muslo posterior",tipo:"Muscular"},
+    {id_lesion:2,nombre:"Esguince de tobillo",zona_corporal:"Tobillo",tipo:"Ligamentosa"},
+    {id_lesion:3,nombre:"Pubalgia",zona_corporal:"Ingle / aductores",tipo:"Tendinosa"},
+    {id_lesion:4,nombre:"Rotura de LCA",zona_corporal:"Rodilla",tipo:"Ligamentosa"},
+    {id_lesion:5,nombre:"Tendinopatía rotuliana",zona_corporal:"Rodilla",tipo:"Tendinosa"},
+    {id_lesion:6,nombre:"Sobrecarga de gemelos",zona_corporal:"Pierna",tipo:"Muscular"}];
+  db.OBJETIVO_MEJORA=[{id_objetivo:1,nombre:"Fuerza"},{id_objetivo:2,nombre:"Potencia y salto"},{id_objetivo:3,nombre:"Velocidad"},{id_objetivo:4,nombre:"Prevención de lesiones"},{id_objetivo:5,nombre:"Resistencia"}];
+  const E=[
+    [1,"Sentadilla trasera","Cuádriceps y glúteo","Barra y rack",15,[1],[2,6,1],[]],
+    [2,"Hip thrust","Glúteo","Barra y banco",14,[1,3],[3,5,6,4],[]],
+    [3,"Peso muerto rumano","Isquiotibiales","Barra",15,[1,4],[2,3,4],[1]],
+    [4,"Curl nórdico","Isquiotibiales","Banco nórdico",14,[4],[3,4,5,6],[1]],
+    [5,"Plancha Copenhague","Aductores","Banco",13,[4],[2,3,4],[3]],
+    [6,"Elevación de gemelo excéntrica","Gemelo y sóleo","Escalón y mancuernas",12,[4],[3,4,5],[2,6]],
+    [7,"Sentadilla búlgara","Cuádriceps y glúteo","Mancuernas y banco",14,[1,4],[3,4,5],[]],
+    [8,"Press banca","Pectoral y tríceps","Barra y banco",15,[1],[1,2],[]],
+    [9,"Saltos al cajón","Tren inferior","Cajón pliométrico",13,[2],[1,2,6],[]],
+    [10,"Sprint con trineo","Cadena posterior","Trineo",14,[3,2],[5,3,6],[]],
+    [11,"Cargada colgante","Cuerpo completo","Barra olímpica",16,[2],[2,6],[]],
+    [12,"Step-down excéntrico","Cuádriceps","Escalón",12,[4],[2,4],[4,5]],
+    [13,"Puente de isquios a una pierna","Isquiotibiales","Esterilla",12,[4],[3,4,5,6],[1]],
+    [14,"Pallof press","Core antirrotación","Polea o goma",12,[4,1],[1,2,3,4,5,6],[3]],
+    [15,"Equilibrio monopodal en BOSU","Tobillo y rodilla","BOSU",12,[4],[1,3,5],[2,4]],
+    [16,"Saltos laterales con freno","Tren inferior","Conos",13,[2,3],[3,4,5],[]],
+    [17,"Carrera interválica en cinta","Cardiovascular","Cinta",12,[5],[3,4],[]]];
+  for(const [id,n,g,m,ed,objs,poss,les] of E){
+    db.EJERCICIO.push({id_ejercicio:id,nombre:n,grupo_muscular:g,material:m,edad_minima:ed,url_video:null});
+    KNOW[id]={obj:objs,pos:poss,les};
+  }
+  return db;
+}
+const ENCODER_RANGE={1:[0.75,1.0],2:[0.9,1.15],8:[0.8,1.0],11:[1.3,1.6],3:[0.7,0.9],7:[0.7,0.95]};
+const BLOCKS=[
+  {key:"C",nombre:"Prevención y core",md:2,offset:1,obj:[4],rpe:6,n:5},
+  {key:"A",nombre:"Fuerza",md:-4,offset:2,obj:[1],rpe:8,n:4},
+  {key:"B",nombre:"Potencia y velocidad",md:-2,offset:4,obj:[2,3],rpe:7,n:4}];
+
+// ---------- state ----------
+let DB, cur, tab="perfil", ops={}, touched={}, selTable="TAREAS", formOpen=false, flashMsg=null;
+const today=()=>new Date().toISOString().slice(0,10);
+const by=(t,f)=>DB[t].filter(f);
+const one=(t,f)=>DB[t].find(f);
+const nextId=(t,k)=>DB[t].reduce((m,r)=>Math.max(m,r[k]),0)+1;
+function addDays(d,n){const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)}
+function mondayOf(d){const x=new Date(d+"T12:00:00");const w=(x.getDay()+6)%7;x.setDate(x.getDate()-w);return x.toISOString().slice(0,10)}
+function age(fn){const t=new Date(),b=new Date(fn+"T12:00:00");let a=t.getFullYear()-b.getFullYear();const m=t.getMonth()-b.getMonth();if(m<0||(m===0&&t.getDate()<b.getDate()))a--;return a}
+function fmtDate(d){if(!d)return"—";const x=new Date(d+"T12:00:00");return x.toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"})}
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num=v=>String(v).replace(".",",");
+
+function begin(title){ops={title,list:[]};touched={};}
+function ins(t,row){DB[t].push(row);row.__new=true;ops.list.push(["INSERT",t,row]);touched[t]=(touched[t]||0)+1;return row}
+function upd(t,row,changes){Object.assign(row,changes);row.__new=true;ops.list.push(["UPDATE",t,row,changes]);touched[t]=(touched[t]||0)+1}
+function del(t,row){DB[t]=DB[t].filter(r=>r!==row);ops.list.push(["DELETE",t,row]);touched[t]=(touched[t]||0)+1}
+function clearNew(){for(const t in DB)DB[t].forEach(r=>delete r.__new)}
+
+// ---------- domain logic ----------
+function relevantInjuries(u){return by("SUFRE",s=>s.id_usuario===u&&(s.estado!=="recuperada"||s.recurrente==="sí"))}
+function scoreExercises(user){
+  const ed=age(user.fecha_nacimiento);
+  const inj=relevantInjuries(user.id_usuario).map(s=>s.id_lesion);
+  const objs=by("PERSIGUE",p=>p.id_usuario===user.id_usuario).map(p=>p.id_objetivo);
+  const out=[], discarded=[];
+  for(const e of DB.EJERCICIO){
+    const k=KNOW[e.id_ejercicio]; let score=0;
+    if(e.edad_minima>ed){discarded.push([e,`edad mínima ${e.edad_minima} años`]);continue}
+    score+=3*k.les.filter(l=>inj.includes(l)).length+2*k.obj.filter(o=>objs.includes(o)).length+(k.pos.includes(user.id_posicion)?2:0);
+    out.push({e,score,prev:k.les.some(l=>inj.includes(l))});
+  }
+  out.sort((a,b)=>b.score-a.score||a.e.id_ejercicio-b.e.id_ejercicio);
+  return {list:out,discarded};
+}
+function sessionOf(t){return one("SESION",s=>s.id_sesion===t.id_sesion)}
+function paramOf(t){return one(PARAM_TABLE[t.parametro_elegible],p=>p.id_tarea===t.id_tarea)}
+function userOfTask(t){const p=one("PLAN",p=>p.id_plan===sessionOf(t).id_plan);return p.id_usuario}
+// reference load: what this player moved last time in the same exercise (read from TAREAS)
+function lastKg(userId,exId,before){
+  const rows=DB.TAREAS.filter(t=>t.id_ejercicio===exId&&t.carga_real_kg!=null&&userOfTask(t)===userId&&sessionOf(t).fecha<before)
+    .sort((a,b)=>sessionOf(a).fecha<sessionOf(b).fecha?1:-1);
+  return rows[0]?rows[0].carga_real_kg:null;
+}
+function paramDefaults(kind,t){
+  const s=sessionOf(t), b=blockOf(s);
+  if(kind==="encoder"){const r=ENCODER_RANGE[t.id_ejercicio]||[0.8,1.0];return {v_minima:r[0],v_maxima:r[1]}}
+  if(kind==="RIR")return {rir_objetivo:b.key==="A"?2:3};
+  return {rpe_objetivo:s.rpe_objetivo_sesion};
+}
+function chooseParam(block,exId){
+  if(block.key==="B"&&exId in ENCODER_RANGE)return "encoder";
+  if([1,2,3,7,8,4,5,6,12,13,15].includes(exId))return "RIR";
+  return "RPE";
+}
+function insParam(kind,t,values){
+  const T=PARAM_TABLE[kind];
+  return ins(T,{[PARAM_KEY[kind]]:nextId(T,PARAM_KEY[kind]),id_tarea:t.id_tarea,...(values||paramDefaults(kind,t))});
+}
+function setParam(t,kind){
+  const old=paramOf(t); if(old)del(PARAM_TABLE[t.parametro_elegible],old);
+  upd("TAREAS",t,{parametro_elegible:kind});
+  return insParam(kind,t);
+}
+function blockOf(s){return BLOCKS.find(b=>b.md===s.dia_respecto_partido)}
+function dose(block,fase){
+  const comp=fase==="competición";
+  if(block.key==="A")return {series:comp?3:4,repeticiones:5,descanso_s:150};
+  if(block.key==="B")return {series:comp?3:4,repeticiones:4,descanso_s:120};
+  return {series:comp?2:3,repeticiones:8,descanso_s:60};
+}
+function newTask(s,exId,orden,d,kind,values){
+  const t=ins("TAREAS",{id_tarea:nextId("TAREAS","id_tarea"),id_ejercicio:exId,id_sesion:s.id_sesion,orden,...d,carga_real_kg:null,tiempo_ejecucion:null,parametro_elegible:kind});
+  const k=KNOW[exId], g=one("EJERCICIO",e=>e.id_ejercicio===exId).grupo_muscular;
+  k.pos.forEach(p=>ins("RECOMENDADO_PARA",{id_posicion:p,id_tarea:t.id_tarea,grupo_muscular:g}));
+  k.obj.forEach(o=>ins("DESARROLLA",{id_objetivo:o,id_tarea:t.id_tarea,grupo_muscular:g}));
+  k.les.forEach(l=>ins("PREVIENE_MEJORA",{id_lesion:l,id_tarea:t.id_tarea,grupo_muscular:g}));
+  insParam(kind,t,values);
+  return t;
+}
+function generatePlan(user,fase,inicio){
+  for(const p of by("PLAN",p=>p.id_usuario===user.id_usuario&&p.estado==="activo"))upd("PLAN",p,{estado:"cerrado"});
+  const plan=ins("PLAN",{id_plan:nextId("PLAN","id_plan"),fecha_inicio:inicio,fecha_fin:addDays(inicio,27),fase_temporada:fase,estado:"activo",id_usuario:user.id_usuario});
+  const {list,discarded}=scoreExercises(user);
+  const used=new Set();
+  for(const b of BLOCKS){
+    const s=ins("SESION",{id_sesion:nextId("SESION","id_sesion"),id_plan:plan.id_plan,fecha:addDays(inicio,b.offset),dia_respecto_partido:b.md,completada:"no",rpe_objetivo_sesion:b.rpe});
+    let pool=list.filter(x=>KNOW[x.e.id_ejercicio].obj.some(o=>b.obj.includes(o)));
+    pool.sort((x,y)=>(used.has(x.e.id_ejercicio)-used.has(y.e.id_ejercicio))||y.score-x.score);
+    let pick=pool.slice(0,b.n);
+    if(b.key!=="C"){const prev=list.find(x=>x.prev&&!pick.includes(x)&&!used.has(x.e.id_ejercicio))||list.find(x=>x.prev&&!pick.includes(x));if(prev)pick.push(prev)}
+    pick.forEach((x,i)=>{used.add(x.e.id_ejercicio);newTask(s,x.e.id_ejercicio,i+1,dose(b,fase),chooseParam(b,x.e.id_ejercicio))});
+  }
+  plan.__disc=discarded;
+  return plan;
+}
+function nextWeek(plan){
+  const ss=by("SESION",s=>s.id_plan===plan.id_plan).sort((a,b)=>a.fecha<b.fecha?-1:1);
+  const last=ss.slice(-3); const start=addDays(mondayOf(last[0].fecha),7);
+  for(const s of last){
+    const ns=ins("SESION",{id_sesion:nextId("SESION","id_sesion"),id_plan:plan.id_plan,fecha:addDays(start,blockOf(s).offset),dia_respecto_partido:s.dia_respecto_partido,completada:"no",rpe_objetivo_sesion:s.rpe_objetivo_sesion});
+    for(const t of by("TAREAS",x=>x.id_sesion===s.id_sesion).sort((a,b)=>a.orden-b.orden)){
+      const p=paramOf(t); const vals={...p}; delete vals[PARAM_KEY[t.parametro_elegible]]; delete vals.id_tarea; delete vals.__new;
+      newTask(ns,t.id_ejercicio,t.orden,{series:t.series,repeticiones:t.repeticiones,descanso_s:t.descanso_s},t.parametro_elegible,vals);
+    }
+  }
+}
+
+// ---------- seed ----------
+const BASEKG={1:80,2:110,3:50,7:20,8:55,11:45,10:40};
+function completeSession(s,extra){by("TAREAS",t=>t.id_sesion===s.id_sesion).forEach(t=>{if(t.id_ejercicio in BASEKG)t.carga_real_kg=BASEKG[t.id_ejercicio]+extra;t.tiempo_ejecucion=t.repeticiones*4});s.completada="sí"}
+function seed(){
+  DB=catalog();
+  begin("Datos de ejemplo cargados");
+  const u=ins("USUARIO",{id_usuario:1,nombre:"Hugo Martín (ejemplo)",email:"hugo.martin@ejemplo.com",fecha_nacimiento:"2007-03-14",sexo:"H",peso_kg:72,altura_cm:178,pie_dominante:"derecho",nivel:"intermedio",id_posicion:3});
+  ins("SUFRE",{id_lesion:2,id_usuario:1,fecha_ultima:"2026-04-10",gravedad:"moderada",recurrente:"sí",estado:"recuperada"});
+  ins("SUFRE",{id_lesion:1,id_usuario:1,fecha_ultima:"2025-11-02",gravedad:"leve",recurrente:"no",estado:"recuperada"});
+  [3,4,1].forEach(o=>ins("PERSIGUE",{id_objetivo:o,id_usuario:1}));
+  const mon=mondayOf(today());
+  const plan=generatePlan(u,"competición",addDays(mon,-14));
+  const sess=()=>by("SESION",s=>s.id_plan===plan.id_plan).sort((a,b)=>a.fecha<b.fecha?-1:1);
+  sess().forEach(s=>completeSession(s,0));
+  nextWeek(plan); sess().slice(-3).forEach(s=>completeSession(s,2.5));
+  nextWeek(plan);
+  clearNew(); touched={};
+  ops={title:"Datos de ejemplo cargados",list:[],hint:"Hugo (jugador de ejemplo) lleva dos semanas de plan hechas y empieza la tercera. Usa el móvil: cada acción aparecerá aquí como INSERT, UPDATE o DELETE sobre su tabla."};
+  cur=1; selTable="TAREAS";
+  flashMsg=["","Datos de ejemplo: termina la siguiente sesión en <b>Sesión</b>, cambia el parámetro de una tarea en <b>Plan</b> o mira la evolución de cargas en <b>Progreso</b>."];
+}
+
+// ---------- rendering: database ----------
+function fmtVal(v){if(v==null)return"NULL";if(typeof v==="number")return num(v);return `'${v}'`}
+function renderOps(){
+  const el=document.getElementById("ops");
+  if(!ops.list){el.innerHTML="";return}
+  if(!ops.list.length){el.innerHTML=`<div class="t">${esc(ops.title)}</div><div class="op" style="font-family:var(--f-body)">${esc(ops.hint||"")}</div>`;return}
+  const lines=ops.list.map(([k,t,row,ch])=>{
+    const key=SCHEMA[t].pk.map(c=>`${c}=${row[c]}`).join(", ");
+    if(k==="INSERT"){const vals=SCHEMA[t].cols.map(c=>`${c}=${fmtVal(row[c])}`).join(", ");return `<div class="op"><span class="k">INSERT</span> ${t} (${esc(vals)})</div>`}
+    if(k==="DELETE")return `<div class="op"><span class="k">DELETE</span> ${t} WHERE ${esc(key)}</div>`;
+    const vals=Object.entries(ch).map(([c,v])=>`${c}=${fmtVal(v)}`).join(", ");
+    return `<div class="op"><span class="k">UPDATE</span> ${t} SET ${esc(vals)} WHERE ${esc(key)}</div>`});
+  const max=14;
+  el.innerHTML=`<div class="t">Última acción: ${esc(ops.title)} · ${ops.list.length} ${ops.list.length===1?"operación":"operaciones"}</div>`+lines.slice(0,max).join("")+(lines.length>max?`<div class="op muted">… y ${lines.length-max} más (resaltadas en las tablas)</div>`:"");
+}
+function renderGroups(){
+  const el=document.getElementById("groups");
+  el.innerHTML=GROUPS.map(([g,ts])=>`<div class="group"><span class="gname">${g}</span>${ts.map(t=>
+    `<button type="button" class="tchip${SCHEMA[t].rel?" rel":""}${touched[t]?" touched":""}" data-t="${t}" aria-pressed="${t===selTable}">${t}<span class="n">${DB[t].length}</span></button>`).join("")}</div>`).join("");
+  el.querySelectorAll(".tchip").forEach(b=>b.onclick=()=>{selTable=b.dataset.t;renderGroups();renderTable()});
+}
+function renderTable(){
+  const t=selTable,S=SCHEMA[t],rows=DB[t],fk=S.fk||[],dup=S.dup||{};
+  const head=S.cols.map(c=>`<th class="${S.pk.includes(c)?"pk":""} ${fk.includes(c)?"fk":""} ${dup[c]?"dup":""}" ${dup[c]?`title="${dup[c]}"`:""}>${c}${dup[c]?' <span class="dupmark">repetido</span>':""}</th>`).join("");
+  const sorted=[...rows].sort((a,b)=>(b.__new?1:0)-(a.__new?1:0));
+  const body=sorted.map(r=>`<tr class="${r.__new?"new":""}">${S.cols.map(c=>r[c]==null?`<td class="null">NULL</td>`:`<td class="${dup[c]?"dupc":""}">${esc(typeof r[c]==="number"?num(r[c]):r[c])}</td>`).join("")}</tr>`).join("");
+  const notes=Object.entries(dup).map(([c,m])=>`<span class="dupnote">${c}: ${m}</span>`);
+  document.getElementById("tview").innerHTML=`<div class="tview-h"><h3>${t}</h3><span class="rule">${S.rule} · ${rows.length} fila${rows.length===1?"":"s"}</span></div>${notes.length?`<span class="rule">${notes.join(" · ")}</span>`:""}
+  <div class="tbl-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body||`<tr><td colspan="${S.cols.length}" class="null">Sin filas todavía</td></tr>`}</tbody></table></div>`;
+}
+function renderDB(){renderOps();renderGroups();renderTable()}
+
+// ---------- rendering: phone ----------
+function user(){return one("USUARIO",u=>u.id_usuario===cur)}
+function renderHead(){
+  const u=user(), sel=document.getElementById("userSel");
+  sel.innerHTML=DB.USUARIO.map(x=>`<option value="${x.id_usuario}"${x.id_usuario===cur?" selected":""}>${esc(x.nombre)}</option>`).join("")+`<option value="new">+ Nuevo jugador</option>`;
+  if(formOpen&&!u){document.getElementById("whoName").textContent="Nuevo jugador";document.getElementById("whoSub").textContent="Alta en la app";sel.value="new";return}
+  document.getElementById("whoName").textContent=u.nombre;
+  document.getElementById("whoSub").textContent=`${one("POSICION",p=>p.id_posicion===u.id_posicion).nombre} · ${age(u.fecha_nacimiento)} años · ${u.nivel}`;
+}
+function render(){
+  document.querySelectorAll(".ph-nav button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===tab)));
+  renderHead();
+  const scr=document.getElementById("screen");
+  scr.innerHTML=(flashMsg?`<div class="note ${flashMsg[0]}">${flashMsg[1]}</div>`:"")+({perfil:viewPerfil,plan:viewPlan,sesion:viewSesion,progreso:viewProgreso}[tab])();
+  bind[tab]&&bind[tab](scr);
+  renderDB();
+}
+function go(t){tab=t;flashMsg=null;formOpen=false;render();document.getElementById("screen").scrollTop=0}
+
+function viewPerfil(){
+  if(formOpen)return viewRegistro();
+  const u=user(), pos=one("POSICION",p=>p.id_posicion===u.id_posicion);
+  const les=by("SUFRE",s=>s.id_usuario===u.id_usuario), obj=by("PERSIGUE",p=>p.id_usuario===u.id_usuario);
+  return `<div class="card"><span class="eyebrow">Ficha · USUARIO</span>
+    <dl class="kv"><dt>Edad</dt><dd>${age(u.fecha_nacimiento)} años <span class="muted small">(de fecha_nacimiento)</span></dd><dt>Posición</dt><dd>${pos.nombre}</dd>
+    <dt>Peso · altura</dt><dd>${num(u.peso_kg)} kg · ${u.altura_cm} cm</dd><dt>Pie</dt><dd>${u.pie_dominante}</dd><dt>Nivel</dt><dd>${u.nivel}</dd></dl>
+    <span class="small muted">${esc(pos.demandas)}</span></div>
+  <div class="card"><span class="eyebrow">Lesiones · SUFRE</span>${les.length?les.map(s=>{const l=one("LESION",x=>x.id_lesion===s.id_lesion);const rel=s.estado!=="recuperada"||s.recurrente==="sí";
+    return `<div><b>${l.nombre}</b><div class="chips"><span class="chip">${s.gravedad}</span><span class="chip">${s.estado}</span>${s.recurrente==="sí"?'<span class="chip warn">recurrente</span>':""}<span class="chip ${rel?"warn":"ok"}">${rel?"cuenta para el plan":"no condiciona el plan"}</span></div><span class="small muted">Última: ${fmtDate(s.fecha_ultima)}</span></div>`}).join(""):'<span class="muted">Sin lesiones registradas</span>'}</div>
+  <div class="card"><span class="eyebrow">Objetivos de mejora · PERSIGUE</span><div class="chips">${obj.map(p=>`<span class="chip acc">${one("OBJETIVO_MEJORA",o=>o.id_objetivo===p.id_objetivo).nombre}</span>`).join("")||'<span class="muted">Sin objetivos</span>'}</div></div>
+  <button class="btn" type="button" id="btnNew">Dar de alta a otro jugador</button>`;
+}
+function viewRegistro(){
+  const pos=DB.POSICION.map(p=>`<option value="${p.id_posicion}"${p.id_posicion===5?" selected":""}>${p.nombre}</option>`).join("");
+  return `<form id="fReg"><h3>Alta de jugador</h3>
+   <label class="f">Nombre<input id="r_nombre" required value="Lucía Prieto"></label>
+   <label class="f">Email<input id="r_email" type="email" required value="lucia.prieto@ejemplo.com"></label>
+   <div class="row2"><label class="f">Fecha de nacimiento<input id="r_fn" type="date" required value="2005-09-02"></label>
+   <label class="f">Sexo<select id="r_sexo"><option>M</option><option>H</option></select></label></div>
+   <div class="row3"><label class="f">Peso kg<input id="r_peso" type="number" step="0.1" min="30" max="140" value="61"></label>
+   <label class="f">Altura cm<input id="r_alt" type="number" min="130" max="215" value="167"></label>
+   <label class="f">Pie<select id="r_pie"><option>derecho</option><option>izquierdo</option><option>ambos</option></select></label></div>
+   <div class="row2"><label class="f">Posición<select id="r_pos">${pos}</select></label>
+   <label class="f">Nivel en gimnasio<select id="r_nivel"><option>principiante</option><option selected>intermedio</option><option>avanzado</option></select></label></div>
+   <fieldset><legend>Lesiones previas (SUFRE)</legend>${DB.LESION.map(l=>`<div class="opt"><label><input type="checkbox" name="les" value="${l.id_lesion}" ${l.id_lesion===5?"checked":""}> ${l.nombre}</label>
+     <div class="sub" data-les="${l.id_lesion}" ${l.id_lesion===5?"":"hidden"}>
+      <select aria-label="Gravedad"><option>leve</option><option selected>moderada</option><option>grave</option></select>
+      <select aria-label="Estado"><option>activa</option><option selected>en readaptación</option><option>recuperada</option></select>
+      <input type="date" aria-label="Fecha de la última" value="2026-09-15">
+      <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" ${l.id_lesion===5?"checked":""}> recurrente</label></div></div>`).join("")}</fieldset>
+   <fieldset><legend>Objetivos de mejora (PERSIGUE)</legend>${DB.OBJETIVO_MEJORA.map(o=>`<div class="opt"><label><input type="checkbox" name="obj" value="${o.id_objetivo}" ${[2,4].includes(o.id_objetivo)?"checked":""}> ${o.nombre}</label></div>`).join("")}</fieldset>
+   <div class="row2"><button class="btn" type="button" id="btnCancel">Cancelar</button><button class="btn primary" type="submit">Guardar jugador</button></div>
+  </form>`;
+}
+function viewProgreso(){
+  const u=user();
+  const done=DB.TAREAS.filter(t=>t.carga_real_kg!=null&&userOfTask(t)===u.id_usuario);
+  const sesDone=by("SESION",s=>s.completada==="sí"&&one("PLAN",p=>p.id_plan===s.id_plan).id_usuario===u.id_usuario).length;
+  if(!done.length)return `<div class="empty">Todavía no hay cargas registradas. Cuando el jugador termine sesiones, aquí verá cómo evolucionan los kilos de cada ejercicio.<button class="btn primary" type="button" data-go="sesion">Ir a Sesión</button></div>`;
+  const byEx={};
+  done.forEach(t=>{(byEx[t.id_ejercicio]=byEx[t.id_ejercicio]||[]).push([sessionOf(t).fecha,t.carga_real_kg])});
+  const rows=Object.entries(byEx).map(([id,arr])=>{
+    arr.sort((a,b)=>a[0]<b[0]?-1:1);
+    const e=one("EJERCICIO",x=>x.id_ejercicio===+id), first=arr[0][1], last=arr[arr.length-1][1], d=Math.round((last-first)*10)/10;
+    const max=Math.max(...arr.map(a=>a[1]));
+    const bars=arr.map(([f,kg])=>`<span title="${fmtDate(f)}: ${num(kg)} kg" style="display:inline-block;width:10px;margin-right:3px;vertical-align:bottom;background:var(--accent);border-radius:2px;height:${Math.max(4,Math.round(kg/max*28))}px"></span>`).join("");
+    return `<div class="ex"><div class="ex-top"><b>${e.nombre}</b><span class="dose">${arr.map(a=>num(a[1])).join(" → ")} kg</span></div>
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px"><span aria-hidden="true">${bars}</span><span class="small ${d>0?"delta-up":d<0?"delta-down":"muted"}">${d>0?"+":""}${num(d)} kg desde ${fmtDate(arr[0][0])}</span></div></div>`}).join("");
+  return `<div class="card"><span class="eyebrow">Progreso · sale de TAREAS (carga_real_kg)</span>
+    <span class="small muted">${sesDone} sesiones completadas. Sin tests, la mejora se mide con los kilos que el jugador mueve en cada ejercicio cumpliendo su RIR, RPE o velocidad.</span>${rows}</div>`;
+}
+function activePlan(){return by("PLAN",p=>p.id_usuario===cur&&p.estado==="activo")[0]}
+function paramText(t){
+  const p=paramOf(t); if(!p)return "—";
+  if(t.parametro_elegible==="encoder")return `Encoder: mover entre ${num(p.v_minima)} y ${num(p.v_maxima)} m/s`;
+  if(t.parametro_elegible==="RIR")return `RIR ${p.rir_objetivo}: dejar ${p.rir_objetivo} repeticiones en reserva`;
+  return `RPE ${p.rpe_objetivo} sobre 10`;
+}
+function reasonChips(t,u){
+  const inj=relevantInjuries(u.id_usuario).map(s=>s.id_lesion), objs=by("PERSIGUE",p=>p.id_usuario===u.id_usuario).map(p=>p.id_objetivo);
+  const c=[];
+  by("PREVIENE_MEJORA",r=>r.id_tarea===t.id_tarea&&inj.includes(r.id_lesion)).forEach(r=>c.push(["ok","Previene: "+one("LESION",l=>l.id_lesion===r.id_lesion).nombre]));
+  by("DESARROLLA",r=>r.id_tarea===t.id_tarea).forEach(r=>c.push([objs.includes(r.id_objetivo)?"acc":"","Desarrolla: "+one("OBJETIVO_MEJORA",o=>o.id_objetivo===r.id_objetivo).nombre]));
+  if(one("RECOMENDADO_PARA",r=>r.id_tarea===t.id_tarea&&r.id_posicion===u.id_posicion))c.push(["","Recomendado para "+one("POSICION",p=>p.id_posicion===u.id_posicion).nombre.toLowerCase()]);
+  return c;
+}
+function taskLine(t,u,editable){
+  const e=one("EJERCICIO",x=>x.id_ejercicio===t.id_ejercicio), ref=lastKg(u.id_usuario,t.id_ejercicio,sessionOf(t).fecha);
+  const sel=editable?`<select class="inp psel" data-t="${t.id_tarea}" aria-label="Parámetro de ${esc(e.nombre)}" style="width:auto;padding:3px 6px;font-size:13px">${Object.keys(PARAM_TABLE).map(k=>`<option value="${k}"${k===t.parametro_elegible?" selected":""}>${PARAM_LABEL[k]}</option>`).join("")}</select>`:`<span class="chip">${PARAM_LABEL[t.parametro_elegible]}</span>`;
+  const kgTxt=t.carga_real_kg!=null?` · hecho ${num(t.carga_real_kg)} kg`:(ref!=null?` · la última vez ${num(ref)} kg`:"");
+  return `<div class="ex"><div class="ex-top"><b>${t.orden}. ${e.nombre}</b>${sel}</div>
+    <span class="dose">${t.series}×${t.repeticiones} · ${t.descanso_s}s · ${esc(paramText(t))}${kgTxt}</span>
+    <div class="chips">${reasonChips(t,u).map(([c,x])=>`<span class="chip ${c}">${esc(x)}</span>`).join("")}</div></div>`;
+}
+function viewPlan(){
+  const u=user(), p=activePlan();
+  const form=`<form id="fPlan" class="card"><span class="eyebrow">Generar plan nuevo</span>
+     <div class="row2"><label class="f">Fase<select id="p_fase"><option>pretemporada</option><option selected>competición</option><option>transición</option></select></label>
+     <label class="f">Empieza el lunes<input id="p_ini" type="date" value="${mondayOf(today())}"></label></div>
+     <span class="small muted">Crea PLAN, 3 SESION y una fila en TAREAS por ejercicio. Por cada tarea guarda para qué posiciones, objetivos y lesiones sirve, y su parámetro en la tabla que toca.</span>
+     <button class="btn ${p?"":"primary"}" type="submit">${p?"Rehacer el plan":"Generar plan"}</button></form>`;
+  if(!p)return `<div class="empty">Este jugador no tiene un plan activo.</div>`+form;
+  const disc=p.__disc||scoreExercises(u).discarded;
+  const ss=by("SESION",s=>s.id_plan===p.id_plan).sort((a,b)=>a.fecha<b.fecha?1:-1);
+  const canNext=ss.slice(0,3).some(s=>s.completada==="sí");
+  return `<div class="card"><span class="eyebrow">Plan activo · PLAN ${p.id_plan}</span><h3>${p.fase_temporada[0].toUpperCase()+p.fase_temporada.slice(1)}</h3>
+     <span class="small muted">${fmtDate(p.fecha_inicio)} → ${fmtDate(p.fecha_fin)} · partido el domingo · ${ss.length} sesiones (las más recientes arriba). En las pendientes puedes cambiar el parámetro de cada tarea.</span></div>
+   <button class="btn primary" type="button" id="btnNext" ${canNext?"":"disabled"}>Generar la semana siguiente</button>
+   ${canNext?"":`<span class="small muted">Completa al menos una sesión de la última semana para generar la siguiente.</span>`}
+   ${ss.map(s=>{const b=blockOf(s);const ts=by("TAREAS",t=>t.id_sesion===s.id_sesion).sort((a,b)=>a.orden-b.orden);const pend=s.completada==="no";
+     return `<div class="card"><div class="sess-h"><h3>${b.nombre}</h3><span class="md">MD${s.dia_respecto_partido>0?"+":""}${s.dia_respecto_partido}</span></div>
+     <span class="small muted">${fmtDate(s.fecha)} · RPE objetivo de la sesión ${s.rpe_objetivo_sesion} · ${pend?"pendiente":`<b class="delta-up">completada</b>`}</span>
+     ${ts.map(t=>taskLine(t,u,pend)).join("")}</div>`}).join("")}
+   ${disc.length?`<div class="card"><span class="eyebrow">Ejercicios descartados para este jugador</span>${disc.map(([e,r])=>`<div class="small"><b>${e.nombre}</b> <span class="chip bad">${esc(r)}</span></div>`).join("")}</div>`:""}
+   ${form}`;
+}
+function pendingSession(){const p=activePlan();if(!p)return null;return by("SESION",s=>s.id_plan===p.id_plan&&s.completada==="no").sort((a,b)=>a.fecha<b.fecha?-1:1)[0]}
+function viewSesion(){
+  const u=user(), s=pendingSession();
+  if(!activePlan())return `<div class="empty">Genera un plan en la pestaña Plan para tener sesiones.<button class="btn primary" type="button" data-go="plan">Ir a Plan</button></div>`;
+  if(!s)return `<div class="empty">Todas las sesiones del plan están hechas. Genera la semana siguiente en Plan.<button class="btn primary" type="button" data-go="plan">Ir a Plan</button></div>`;
+  const b=blockOf(s), ts=by("TAREAS",t=>t.id_sesion===s.id_sesion).sort((a,b)=>a.orden-b.orden);
+  return `<form id="fSes"><div class="sess-h"><h3>${b.nombre}</h3><span class="md">MD${s.dia_respecto_partido>0?"+":""}${s.dia_respecto_partido}</span></div>
+   <span class="small muted">${fmtDate(s.fecha)} · SESION ${s.id_sesion} · RPE objetivo ${s.rpe_objetivo_sesion}. Elige el peso con el que cumplas el parámetro de cada tarea y apunta los kilos y el tiempo de cada serie.</span>
+   <div class="log-row small muted" style="grid-template-columns:1fr 70px 64px"><span>Tarea</span><span>kg</span><span>tiempo s</span></div>
+   ${ts.map(t=>{const e=one("EJERCICIO",x=>x.id_ejercicio===t.id_ejercicio),ref=lastKg(u.id_usuario,t.id_ejercicio,s.fecha);
+     return `<div class="log-row" style="grid-template-columns:1fr 70px 64px"><label for="kg${t.id_tarea}"><b>${e.nombre}</b><br><span class="dose muted" style="white-space:normal">${t.series}×${t.repeticiones} · ${esc(paramText(t))}${ref!=null?` · última vez ${num(ref)} kg`:""}</span></label>
+     <input id="kg${t.id_tarea}" type="number" step="0.5" min="0" value="${ref??""}" placeholder="—" aria-label="Carga real en kg">
+     <input id="ts${t.id_tarea}" type="number" step="1" min="0" value="${t.repeticiones*4}" aria-label="Tiempo de ejecución en segundos"></div>`}).join("")}
+   <div class="note">El campo kg viene relleno con lo que moviste la última vez en ese ejercicio. Si con ese peso te sobran repeticiones o la barra va más rápida que la v_maxima, sube; si no llegas, baja.</div>
+   <button class="btn primary" type="submit">Terminar sesión</button></form>`;
+}
+
+// ---------- events ----------
+const bind={
+  perfil(scr){
+    const n=scr.querySelector("#btnNew"); if(n)n.onclick=()=>{formOpen=true;cur=null;flashMsg=null;render()};
+    const f=scr.querySelector("#fReg"); if(!f)return;
+    f.querySelectorAll('input[name=les]').forEach(cb=>cb.onchange=()=>{f.querySelector(`[data-les="${cb.value}"]`).hidden=!cb.checked});
+    scr.querySelector("#btnCancel").onclick=()=>{formOpen=false;cur=DB.USUARIO[0].id_usuario;render()};
+    f.onsubmit=ev=>{ev.preventDefault();clearNew();begin("Alta de jugador");
+      const v=id=>f.querySelector("#"+id).value;
+      const u=ins("USUARIO",{id_usuario:nextId("USUARIO","id_usuario"),nombre:v("r_nombre").trim(),email:v("r_email").trim(),fecha_nacimiento:v("r_fn"),sexo:v("r_sexo"),peso_kg:+v("r_peso"),altura_cm:+v("r_alt"),pie_dominante:v("r_pie"),nivel:v("r_nivel"),id_posicion:+v("r_pos")});
+      f.querySelectorAll("input[name=les]:checked").forEach(cb=>{const sub=f.querySelector(`[data-les="${cb.value}"]`);const [g,e]=sub.querySelectorAll("select");
+        ins("SUFRE",{id_lesion:+cb.value,id_usuario:u.id_usuario,fecha_ultima:sub.querySelector("input[type=date]").value||null,gravedad:g.value,recurrente:sub.querySelector("input[type=checkbox]").checked?"sí":"no",estado:e.value})});
+      f.querySelectorAll("input[name=obj]:checked").forEach(cb=>ins("PERSIGUE",{id_objetivo:+cb.value,id_usuario:u.id_usuario}));
+      cur=u.id_usuario;formOpen=false;selTable="USUARIO";flashMsg=["ok",`${esc(u.nombre)} ya está dado de alta. Siguiente paso: generar su plan en la pestaña Plan.`];render()};
+  },
+  progreso(scr){scr.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go))},
+  plan(scr){
+    scr.querySelector("#fPlan").onsubmit=ev=>{ev.preventDefault();clearNew();begin("Generar plan");
+      generatePlan(user(),scr.querySelector("#p_fase").value,mondayOf(scr.querySelector("#p_ini").value||today()));
+      selTable="TAREAS";flashMsg=["ok","Plan generado: PLAN, 3 SESION, una fila en TAREAS por ejercicio, sus filas en RECOMENDADO_PARA, DESARROLLA y PREVIENE_MEJORA, y su parámetro."];render()};
+    scr.querySelectorAll(".psel").forEach(s=>s.onchange=()=>{const t=one("TAREAS",x=>x.id_tarea===+s.dataset.t);const before=t.parametro_elegible;if(s.value===before)return;
+      clearNew();begin("Cambiar parámetro de una tarea");setParam(t,s.value);selTable=PARAM_TABLE[s.value];
+      flashMsg=["ok",`${esc(one("EJERCICIO",e=>e.id_ejercicio===t.id_ejercicio).nombre)}: de ${PARAM_LABEL[before]} a ${PARAM_LABEL[s.value]}. Se borra su fila de ${PARAM_TABLE[before]} y se crea una en ${PARAM_TABLE[s.value]}.`];render()});
+    const n=scr.querySelector("#btnNext"); if(n)n.onclick=()=>{clearNew();begin("Semana siguiente");nextWeek(activePlan());selTable="TAREAS";
+      flashMsg=["ok","Semana nueva creada con las mismas tareas y parámetros. La referencia de kilos de cada tarea pasa a ser lo que se movió esta semana."];render()};
+  },
+  sesion(scr){
+    scr.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+    const f=scr.querySelector("#fSes"); if(!f)return;
+    f.onsubmit=ev=>{ev.preventDefault();const s=pendingSession();clearNew();begin("Terminar sesión");
+      by("TAREAS",t=>t.id_sesion===s.id_sesion).forEach(t=>{const kg=f.querySelector("#kg"+t.id_tarea).value,ts=f.querySelector("#ts"+t.id_tarea).value;
+        upd("TAREAS",t,{carga_real_kg:kg===""?null:+kg,tiempo_ejecucion:ts===""?null:+ts})});
+      upd("SESION",s,{completada:"sí"});
+      selTable="TAREAS";flashMsg=["ok","Sesión guardada: kilos y tiempo en cada fila de TAREAS, y la SESION marcada como completada. Mira la evolución en Progreso."];render()};
+  }
+};
+document.querySelectorAll(".ph-nav button").forEach(b=>b.onclick=()=>{if(formOpen&&!user()){cur=DB.USUARIO[0].id_usuario}go(b.dataset.tab)});
+document.getElementById("userSel").onchange=e=>{if(e.target.value==="new"){formOpen=true;cur=null;tab="perfil";flashMsg=null}else{cur=+e.target.value;formOpen=false;flashMsg=null}render()};
+document.getElementById("btnReset").onclick=()=>{seed();tab="perfil";formOpen=false;render()};
+
+seed(); render();
+})();
+</script>
+</body>
+</html>

@@ -5,4 +5,5 @@ Trabajo de la asignatura de Tecnología (CCAFyD).
 
 ## Contenido
 
+- `index.html`: simulador de la app (se abre en el navegador, no necesita instalación). Es la página que publica Cloudflare.
 - `modelo/FUTGROWTH_SIMPLIFICADO.json`: modelo entidad-correspondencia de la app (entidades, correspondencias, cardinalidades y participación). La primera línea es el nombre del modelo y el resto es el JSON.
