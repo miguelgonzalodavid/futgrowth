@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>FUTGROWTH simulador</title>
+<title>FUTGROWTH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -145,52 +145,108 @@ td.dupc{color:var(--warn)}
 .legend-db u{color:var(--ink)} .legend-db i{color:var(--accent)}
 @media (prefers-reduced-motion:no-preference){.tchip.touched{animation:pulse 1.4s ease-out 2}
 @keyframes pulse{0%{box-shadow:0 0 0 0 var(--warn)}100%{box-shadow:0 0 0 6px transparent}}}
+
+/* FUTGROWTH palette: royal blue + gold on cool neutrals */
+:root{
+  --bg:#eef2fb; --surface:#ffffff; --surface-2:#f5f7fd; --ink:#121a33; --muted:#5d6785; --line:#dde3f2;
+  --accent:#3157e8; --accent-soft:#e6ecff; --accent-ink:#ffffff;
+  --turf:#118a57; --turf-soft:#dcf4e8; --warn:#a05f00; --warn-soft:#fff1d6; --bad:#c2362b; --bad-soft:#fde4e1;
+  --flash:#fff4cc; --gold:#ffcf5c; --hero-1:#16245e; --hero-2:#3157e8;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0a0f1f; --surface:#121a2e; --surface-2:#18213a; --ink:#e8ecf8; --muted:#97a2c2; --line:#273152;
+  --accent:#7b98ff; --accent-soft:#1d2a55; --accent-ink:#0a0f1f;
+  --turf:#4fd39a; --turf-soft:#123326; --warn:#f2b552; --warn-soft:#3a2a10; --bad:#ff7f73; --bad-soft:#3d1c1a;
+  --flash:#3a3212; --gold:#ffd166; --hero-1:#0f1a45; --hero-2:#2a48c4; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0a0f1f; --surface:#121a2e; --surface-2:#18213a; --ink:#e8ecf8; --muted:#97a2c2; --line:#273152;
+  --accent:#7b98ff; --accent-soft:#1d2a55; --accent-ink:#0a0f1f;
+  --turf:#4fd39a; --turf-soft:#123326; --warn:#f2b552; --warn-soft:#3a2a10; --bad:#ff7f73; --bad-soft:#3d1c1a;
+  --flash:#3a3212; --gold:#ffd166; --hero-1:#0f1a45; --hero-2:#2a48c4; color-scheme:dark}
+body{background:radial-gradient(1200px 600px at 50% -10%,var(--accent-soft),transparent 70%),var(--bg)}
+.ph-head{background:linear-gradient(135deg,var(--hero-1),var(--hero-2));border-bottom:0;color:#ffffff}
+.ph-head .who span{color:rgba(255,255,255,.78)}
+.ph-head .who .brand{color:var(--gold)}
+.ph-head select{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3);color:#ffffff}
+.ph-head select option{color:#121a33;background:#ffffff}
+.ph-nav{background:var(--surface)}
+.ph-nav button[aria-selected="true"]{color:var(--accent);border-top-color:var(--accent);font-weight:700}
+.card{background:var(--surface);box-shadow:0 1px 2px rgba(18,26,51,.06)}
+.ph-body{background:var(--surface-2)}
+.md{background:var(--accent);color:var(--accent-ink)}
+.note{border-left-color:var(--accent);background:var(--accent-soft)}
+.btn.primary{box-shadow:0 6px 16px -8px var(--accent)}
+.eyebrow{color:var(--accent)}
+/* desktop layout: sidebar + wide content */
+.shell{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
+.side{background:linear-gradient(170deg,var(--hero-1),var(--hero-2));color:#ffffff;padding:28px 20px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh;overflow:auto}
+.side-brand{font-family:var(--f-display);font-size:30px;font-weight:700;letter-spacing:.06em;color:var(--gold);line-height:1;display:flex;flex-direction:column;gap:6px}
+.side-brand small{font-family:var(--f-body);font-size:13px;letter-spacing:0;font-weight:400;color:rgba(255,255,255,.75)}
+.side .who{display:flex;flex-direction:column;gap:2px;margin-top:18px;padding-top:18px;border-top:1px solid rgba(255,255,255,.18)}
+.side .who b{font-family:var(--f-display);font-size:24px;line-height:1.1}
+.side .who span{color:rgba(255,255,255,.78);font-size:14px}
+.side-label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.7);font-weight:700;margin-top:6px}
+.side select{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#ffffff;border-radius:8px;padding:7px 8px;margin-top:-8px}
+.side select option{color:#121a33;background:#ffffff}
+.side .ph-nav{display:flex;flex-direction:column;gap:4px;margin-top:14px;background:none;border:0;grid-template-columns:none}
+.side .ph-nav button{border:0;border-radius:10px;padding:11px 14px;text-align:left;font-family:var(--f-display);font-size:19px;letter-spacing:.03em;color:rgba(255,255,255,.82);background:none;cursor:pointer}
+.side .ph-nav button:hover{background:rgba(255,255,255,.1);color:#ffffff}
+.side .ph-nav button[aria-selected="true"]{background:#ffffff;color:var(--hero-2);font-weight:700}
+.main{padding:32px 40px 48px;min-width:0}
+.main-head{max-width:1200px;margin:0 auto 20px}
+.main-head h1{font-size:40px;line-height:1.05}
+.main-head p{margin:6px 0 0;color:var(--muted);max-width:70ch}
+#screen{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px;align-items:start;overflow:visible;padding:0;background:none}
+#screen > .note,#screen > form,#screen > .empty,#screen > .wide,#screen > span{grid-column:1/-1}
+#screen > .btn{grid-column:1/-1;justify-self:start}
+#screen > form{max-width:860px}
+#screen > form:not(.card){background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 24px;box-shadow:0 1px 2px rgba(18,26,51,.06)}
+#screen .log-row{grid-template-columns:1fr 120px 120px !important;gap:12px}
+#screen .log-row input{padding:8px 10px}
+.card{padding:18px 20px;border-radius:14px}
+.card h3{font-size:24px}
+@media (max-width:860px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;height:auto;padding:18px 16px}
+  .side .who{margin-top:6px;padding-top:10px}
+  .side .ph-nav{flex-direction:row;flex-wrap:wrap}
+  .side .ph-nav button{font-size:16px;padding:8px 12px}
+  .main{padding:20px 16px 40px}
+  .main-head h1{font-size:30px}
+  #screen{grid-template-columns:minmax(0,1fr)}
+  #screen .log-row{grid-template-columns:1fr 80px 70px !important}
+}
+/* app-only layout */
+body{padding:0}
+.app{min-height:100vh;min-height:100dvh;display:flex;justify-content:center;align-items:center;padding:20px 16px}
+.phone{position:static;height:min(860px,calc(100vh - 40px));max-height:none}
+.brand{font-family:var(--f-display);font-size:13px;letter-spacing:.14em;color:var(--accent);font-weight:700}
+@media (max-width:520px){
+  .app{padding:0;align-items:stretch}
+  .phone{height:100vh;height:100dvh;min-height:0;max-width:none;border:0;border-radius:0;box-shadow:none}
+  .ph-head{padding-top:max(16px,env(safe-area-inset-top,0px));padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+  .ph-nav{padding-bottom:env(safe-area-inset-bottom,0px)}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div>
-      <h1>FUTGROWTH · simulador de la app</h1>
-      <span class="eyebrow">Hecho a partir de vuestro modelo FUTGROWTH SIMPLIFICADO (JSON del 28 de noviembre): sin tests, con tareas y parámetros encoder, RIR y RPE</span>
-      <p>Cada acción en el móvil escribe en las tablas que salen del modelo entidad-correspondencia. A la derecha ves qué filas se insertan o se actualizan y en qué relación.</p>
-    </div>
-    <div class="top-actions">
-      <button class="btn" id="btnReset" type="button">Volver a los datos de ejemplo</button>
-    </div>
-  </header>
-  <div class="grid">
-    <section class="phone" aria-label="App del jugador">
-      <div class="ph-head">
-        <div class="who"><b id="whoName">—</b><span id="whoSub"></span></div>
-        <select id="userSel" aria-label="Cambiar de jugador"></select>
-      </div>
-      <div class="ph-body" id="screen"></div>
-      <nav class="ph-nav" role="tablist">
-        <button role="tab" data-tab="perfil" aria-selected="true">Perfil</button>
-        <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
-        <button role="tab" data-tab="sesion" aria-selected="false">Sesión</button>
-        <button role="tab" data-tab="progreso" aria-selected="false">Progreso</button>
-      </nav>
-    </section>
-
-    <section class="db" aria-label="Base de datos">
-      <div class="db-head">
-        <span class="eyebrow">Base de datos relacional · 16 tablas sacadas de vuestro modelo</span>
-        <h2>Lo que guarda la app</h2>
-      </div>
-      <div class="ops" id="ops" aria-live="polite"></div>
-      <div class="groups" id="groups"></div>
-      <div class="tview" id="tview"></div>
-      <div class="gaps"><span class="eyebrow">Cómo funciona la app con vuestro modelo</span><ul>
-        <li>Sin la entidad Test, las cargas se autorregulan: cada tarea se controla con RIR, RPE o encoder, y el jugador elige el peso con el que cumple ese objetivo. Como referencia, la app le propone los kilos que movió la última vez en ese ejercicio (salen de carga_real_kg en TAREAS).</li>
-        <li>Recomendado para, desarrolla y previene/mejora unen TAREAS, como en vuestro modelo. Para elegir los ejercicios, la app usa su propio conocimiento de cada ejercicio (programado en el código) y, al crear cada tarea, guarda en esas tres tablas para qué posiciones, objetivos y lesiones sirve.</li>
-        <li>La progresión se ve en la pestaña Progreso con los kilos de cada ejercicio semana a semana. El modelo no guarda el RIR, el RPE ni la velocidad reales, así que la app no puede saber si un peso resultó demasiado fácil o difícil: eso lo decide el jugador al elegir la carga.</li>
-        <li>grupo_muscular se guarda también en las tres tablas de correspondencias, aunque ya está en EJERCICIO.</li>
-      </ul></div>
-      <div class="legend-db"><span><u>subrayado</u> = clave primaria</span><span><i>cursiva</i> = clave ajena</span><span>borde discontinuo = tabla de una correspondencia m:n (regla 6)</span><span><b class="dupmark">repetido</b> = dato guardado en otra tabla</span><span>fondo amarillo = fila nueva o modificada en la última acción</span></div>
-    </section>
-  </div>
+<div class="shell">
+  <aside class="side">
+    <div class="side-brand">FUTGROWTH<small>Entrenamiento para futbolistas</small></div>
+    <div class="who"><b id="whoName">—</b><span id="whoSub"></span></div>
+    <label class="side-label" for="userSel">Jugador</label>
+    <select id="userSel"></select>
+    <nav class="ph-nav" role="tablist" aria-label="Secciones">
+      <button role="tab" data-tab="perfil" aria-selected="true">Perfil</button>
+      <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
+      <button role="tab" data-tab="sesion" aria-selected="false">Sesión</button>
+      <button role="tab" data-tab="progreso" aria-selected="false">Progreso</button>
+    </nav>
+  </aside>
+  <main class="main">
+    <header class="main-head"><h1 id="secTitle">Perfil</h1><p id="secSub"></p></header>
+    <div class="ph-body" id="screen"></div>
+  </main>
 </div>
 
 <script>
@@ -403,7 +459,7 @@ function seed(){
   clearNew(); touched={};
   ops={title:"Datos de ejemplo cargados",list:[],hint:"Hugo (jugador de ejemplo) lleva dos semanas de plan hechas y empieza la tercera. Usa el móvil: cada acción aparecerá aquí como INSERT, UPDATE o DELETE sobre su tabla."};
   cur=1; selTable="TAREAS";
-  flashMsg=["","Datos de ejemplo: termina la siguiente sesión en <b>Sesión</b>, cambia el parámetro de una tarea en <b>Plan</b> o mira la evolución de cargas en <b>Progreso</b>."];
+  flashMsg=["","Perfil de ejemplo: Hugo lleva dos semanas de plan. Completa la siguiente sesión en <b>Sesión</b> o mira tu evolución en <b>Progreso</b>."];
 }
 
 // ---------- rendering: database ----------
@@ -436,7 +492,10 @@ function renderTable(){
   document.getElementById("tview").innerHTML=`<div class="tview-h"><h3>${t}</h3><span class="rule">${S.rule} · ${rows.length} fila${rows.length===1?"":"s"}</span></div>${notes.length?`<span class="rule">${notes.join(" · ")}</span>`:""}
   <div class="tbl-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body||`<tr><td colspan="${S.cols.length}" class="null">Sin filas todavía</td></tr>`}</tbody></table></div>`;
 }
-function renderDB(){renderOps();renderGroups();renderTable()}
+const KEY="futgrowth-app-v1";
+function save(){try{const clean={};for(const t in DB)clean[t]=DB[t].map(r=>{const o={...r};delete o.__new;return o});localStorage.setItem(KEY,JSON.stringify({DB:clean,cur}))}catch(e){}}
+function load(){try{const st=JSON.parse(localStorage.getItem(KEY)||"null");if(st&&st.DB&&st.DB.USUARIO&&st.DB.USUARIO.length){catalog();DB=st.DB;cur=st.cur||DB.USUARIO[0].id_usuario;return true}}catch(e){}return false}
+function renderDB(){save()}
 
 // ---------- rendering: phone ----------
 function user(){return one("USUARIO",u=>u.id_usuario===cur)}
@@ -450,6 +509,9 @@ function renderHead(){
 function render(){
   document.querySelectorAll(".ph-nav button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===tab)));
   renderHead();
+  const TT={perfil:["Perfil","Tus datos, lesiones y objetivos. Con ellos se prepara tu plan."],plan:["Plan de entrenamiento","Tres sesiones por semana según el día de partido."],sesion:["Sesión de hoy","Registra los kilos y el tiempo de cada ejercicio."],progreso:["Progreso","Cómo evolucionan tus cargas semana a semana."]};
+  document.getElementById("secTitle").textContent=formOpen&&!user()?"Alta de jugador":TT[tab][0];
+  document.getElementById("secSub").textContent=formOpen&&!user()?"Rellena el perfil del jugador nuevo.":TT[tab][1];
   const scr=document.getElementById("screen");
   scr.innerHTML=(flashMsg?`<div class="note ${flashMsg[0]}">${flashMsg[1]}</div>`:"")+({perfil:viewPerfil,plan:viewPlan,sesion:viewSesion,progreso:viewProgreso}[tab])();
   bind[tab]&&bind[tab](scr);
@@ -461,14 +523,15 @@ function viewPerfil(){
   if(formOpen)return viewRegistro();
   const u=user(), pos=one("POSICION",p=>p.id_posicion===u.id_posicion);
   const les=by("SUFRE",s=>s.id_usuario===u.id_usuario), obj=by("PERSIGUE",p=>p.id_usuario===u.id_usuario);
-  return `<div class="card"><span class="eyebrow">Ficha · USUARIO</span>
-    <dl class="kv"><dt>Edad</dt><dd>${age(u.fecha_nacimiento)} años <span class="muted small">(de fecha_nacimiento)</span></dd><dt>Posición</dt><dd>${pos.nombre}</dd>
+  return `<div class="card"><span class="eyebrow">Mi ficha</span>
+    <dl class="kv"><dt>Edad</dt><dd>${age(u.fecha_nacimiento)} años</dd><dt>Posición</dt><dd>${pos.nombre}</dd>
     <dt>Peso · altura</dt><dd>${num(u.peso_kg)} kg · ${u.altura_cm} cm</dd><dt>Pie</dt><dd>${u.pie_dominante}</dd><dt>Nivel</dt><dd>${u.nivel}</dd></dl>
     <span class="small muted">${esc(pos.demandas)}</span></div>
-  <div class="card"><span class="eyebrow">Lesiones · SUFRE</span>${les.length?les.map(s=>{const l=one("LESION",x=>x.id_lesion===s.id_lesion);const rel=s.estado!=="recuperada"||s.recurrente==="sí";
+  <div class="card"><span class="eyebrow">Lesiones</span>${les.length?les.map(s=>{const l=one("LESION",x=>x.id_lesion===s.id_lesion);const rel=s.estado!=="recuperada"||s.recurrente==="sí";
     return `<div><b>${l.nombre}</b><div class="chips"><span class="chip">${s.gravedad}</span><span class="chip">${s.estado}</span>${s.recurrente==="sí"?'<span class="chip warn">recurrente</span>':""}<span class="chip ${rel?"warn":"ok"}">${rel?"cuenta para el plan":"no condiciona el plan"}</span></div><span class="small muted">Última: ${fmtDate(s.fecha_ultima)}</span></div>`}).join(""):'<span class="muted">Sin lesiones registradas</span>'}</div>
-  <div class="card"><span class="eyebrow">Objetivos de mejora · PERSIGUE</span><div class="chips">${obj.map(p=>`<span class="chip acc">${one("OBJETIVO_MEJORA",o=>o.id_objetivo===p.id_objetivo).nombre}</span>`).join("")||'<span class="muted">Sin objetivos</span>'}</div></div>
-  <button class="btn" type="button" id="btnNew">Dar de alta a otro jugador</button>`;
+  <div class="card"><span class="eyebrow">Qué quiero mejorar</span><div class="chips">${obj.map(p=>`<span class="chip acc">${one("OBJETIVO_MEJORA",o=>o.id_objetivo===p.id_objetivo).nombre}</span>`).join("")||'<span class="muted">Sin objetivos</span>'}</div></div>
+  <button class="btn" type="button" id="btnNew">Dar de alta a otro jugador</button>
+  <button class="btn small" type="button" id="btnReset" style="align-self:center;border:0;background:none;color:var(--muted)">Volver a los datos de ejemplo</button>`;
 }
 function viewRegistro(){
   const pos=DB.POSICION.map(p=>`<option value="${p.id_posicion}"${p.id_posicion===5?" selected":""}>${p.nombre}</option>`).join("");
@@ -482,13 +545,13 @@ function viewRegistro(){
    <label class="f">Pie<select id="r_pie"><option>derecho</option><option>izquierdo</option><option>ambos</option></select></label></div>
    <div class="row2"><label class="f">Posición<select id="r_pos">${pos}</select></label>
    <label class="f">Nivel en gimnasio<select id="r_nivel"><option>principiante</option><option selected>intermedio</option><option>avanzado</option></select></label></div>
-   <fieldset><legend>Lesiones previas (SUFRE)</legend>${DB.LESION.map(l=>`<div class="opt"><label><input type="checkbox" name="les" value="${l.id_lesion}" ${l.id_lesion===5?"checked":""}> ${l.nombre}</label>
+   <fieldset><legend>Lesiones previas</legend>${DB.LESION.map(l=>`<div class="opt"><label><input type="checkbox" name="les" value="${l.id_lesion}" ${l.id_lesion===5?"checked":""}> ${l.nombre}</label>
      <div class="sub" data-les="${l.id_lesion}" ${l.id_lesion===5?"":"hidden"}>
       <select aria-label="Gravedad"><option>leve</option><option selected>moderada</option><option>grave</option></select>
       <select aria-label="Estado"><option>activa</option><option selected>en readaptación</option><option>recuperada</option></select>
       <input type="date" aria-label="Fecha de la última" value="2026-09-15">
       <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" ${l.id_lesion===5?"checked":""}> recurrente</label></div></div>`).join("")}</fieldset>
-   <fieldset><legend>Objetivos de mejora (PERSIGUE)</legend>${DB.OBJETIVO_MEJORA.map(o=>`<div class="opt"><label><input type="checkbox" name="obj" value="${o.id_objetivo}" ${[2,4].includes(o.id_objetivo)?"checked":""}> ${o.nombre}</label></div>`).join("")}</fieldset>
+   <fieldset><legend>¿Qué quieres mejorar?</legend>${DB.OBJETIVO_MEJORA.map(o=>`<div class="opt"><label><input type="checkbox" name="obj" value="${o.id_objetivo}" ${[2,4].includes(o.id_objetivo)?"checked":""}> ${o.nombre}</label></div>`).join("")}</fieldset>
    <div class="row2"><button class="btn" type="button" id="btnCancel">Cancelar</button><button class="btn primary" type="submit">Guardar jugador</button></div>
   </form>`;
 }
@@ -496,7 +559,7 @@ function viewProgreso(){
   const u=user();
   const done=DB.TAREAS.filter(t=>t.carga_real_kg!=null&&userOfTask(t)===u.id_usuario);
   const sesDone=by("SESION",s=>s.completada==="sí"&&one("PLAN",p=>p.id_plan===s.id_plan).id_usuario===u.id_usuario).length;
-  if(!done.length)return `<div class="empty">Todavía no hay cargas registradas. Cuando el jugador termine sesiones, aquí verá cómo evolucionan los kilos de cada ejercicio.<button class="btn primary" type="button" data-go="sesion">Ir a Sesión</button></div>`;
+  if(!done.length)return `<div class="empty">Todavía no hay cargas registradas. Cuando termines sesiones, aquí verás cómo evolucionan los kilos de cada ejercicio.<button class="btn primary" type="button" data-go="sesion">Ir a Sesión</button></div>`;
   const byEx={};
   done.forEach(t=>{(byEx[t.id_ejercicio]=byEx[t.id_ejercicio]||[]).push([sessionOf(t).fecha,t.carga_real_kg])});
   const rows=Object.entries(byEx).map(([id,arr])=>{
@@ -506,8 +569,8 @@ function viewProgreso(){
     const bars=arr.map(([f,kg])=>`<span title="${fmtDate(f)}: ${num(kg)} kg" style="display:inline-block;width:10px;margin-right:3px;vertical-align:bottom;background:var(--accent);border-radius:2px;height:${Math.max(4,Math.round(kg/max*28))}px"></span>`).join("");
     return `<div class="ex"><div class="ex-top"><b>${e.nombre}</b><span class="dose">${arr.map(a=>num(a[1])).join(" → ")} kg</span></div>
       <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px"><span aria-hidden="true">${bars}</span><span class="small ${d>0?"delta-up":d<0?"delta-down":"muted"}">${d>0?"+":""}${num(d)} kg desde ${fmtDate(arr[0][0])}</span></div></div>`}).join("");
-  return `<div class="card"><span class="eyebrow">Progreso · sale de TAREAS (carga_real_kg)</span>
-    <span class="small muted">${sesDone} sesiones completadas. Sin tests, la mejora se mide con los kilos que el jugador mueve en cada ejercicio cumpliendo su RIR, RPE o velocidad.</span>${rows}</div>`;
+  return `<div class="card wide"><span class="eyebrow">Evolución de cargas</span>
+    <span class="small muted">${sesDone} sesiones completadas. Así suben los kilos que mueves en cada ejercicio cumpliendo su RIR, RPE o velocidad.</span>${rows}</div>`;
 }
 function activePlan(){return by("PLAN",p=>p.id_usuario===cur&&p.estado==="activo")[0]}
 function paramText(t){
@@ -534,17 +597,17 @@ function taskLine(t,u,editable){
 }
 function viewPlan(){
   const u=user(), p=activePlan();
-  const form=`<form id="fPlan" class="card"><span class="eyebrow">Generar plan nuevo</span>
+  const form=`<form id="fPlan" class="card wide"><span class="eyebrow">Generar plan nuevo</span>
      <div class="row2"><label class="f">Fase<select id="p_fase"><option>pretemporada</option><option selected>competición</option><option>transición</option></select></label>
      <label class="f">Empieza el lunes<input id="p_ini" type="date" value="${mondayOf(today())}"></label></div>
-     <span class="small muted">Crea PLAN, 3 SESION y una fila en TAREAS por ejercicio. Por cada tarea guarda para qué posiciones, objetivos y lesiones sirve, y su parámetro en la tabla que toca.</span>
+     <span class="small muted">Prepara 3 sesiones por semana según tu posición, tus objetivos y tus lesiones.</span>
      <button class="btn ${p?"":"primary"}" type="submit">${p?"Rehacer el plan":"Generar plan"}</button></form>`;
   if(!p)return `<div class="empty">Este jugador no tiene un plan activo.</div>`+form;
   const disc=p.__disc||scoreExercises(u).discarded;
   const ss=by("SESION",s=>s.id_plan===p.id_plan).sort((a,b)=>a.fecha<b.fecha?1:-1);
   const canNext=ss.slice(0,3).some(s=>s.completada==="sí");
-  return `<div class="card"><span class="eyebrow">Plan activo · PLAN ${p.id_plan}</span><h3>${p.fase_temporada[0].toUpperCase()+p.fase_temporada.slice(1)}</h3>
-     <span class="small muted">${fmtDate(p.fecha_inicio)} → ${fmtDate(p.fecha_fin)} · partido el domingo · ${ss.length} sesiones (las más recientes arriba). En las pendientes puedes cambiar el parámetro de cada tarea.</span></div>
+  return `<div class="card wide"><span class="eyebrow">Plan activo</span><h3>${p.fase_temporada[0].toUpperCase()+p.fase_temporada.slice(1)}</h3>
+     <span class="small muted">${fmtDate(p.fecha_inicio)} → ${fmtDate(p.fecha_fin)} · partido el domingo · ${ss.length} sesiones, las más recientes arriba. En las pendientes puedes cambiar cómo se controla cada ejercicio.</span></div>
    <button class="btn primary" type="button" id="btnNext" ${canNext?"":"disabled"}>Generar la semana siguiente</button>
    ${canNext?"":`<span class="small muted">Completa al menos una sesión de la última semana para generar la siguiente.</span>`}
    ${ss.map(s=>{const b=blockOf(s);const ts=by("TAREAS",t=>t.id_sesion===s.id_sesion).sort((a,b)=>a.orden-b.orden);const pend=s.completada==="no";
@@ -561,8 +624,8 @@ function viewSesion(){
   if(!s)return `<div class="empty">Todas las sesiones del plan están hechas. Genera la semana siguiente en Plan.<button class="btn primary" type="button" data-go="plan">Ir a Plan</button></div>`;
   const b=blockOf(s), ts=by("TAREAS",t=>t.id_sesion===s.id_sesion).sort((a,b)=>a.orden-b.orden);
   return `<form id="fSes"><div class="sess-h"><h3>${b.nombre}</h3><span class="md">MD${s.dia_respecto_partido>0?"+":""}${s.dia_respecto_partido}</span></div>
-   <span class="small muted">${fmtDate(s.fecha)} · SESION ${s.id_sesion} · RPE objetivo ${s.rpe_objetivo_sesion}. Elige el peso con el que cumplas el parámetro de cada tarea y apunta los kilos y el tiempo de cada serie.</span>
-   <div class="log-row small muted" style="grid-template-columns:1fr 70px 64px"><span>Tarea</span><span>kg</span><span>tiempo s</span></div>
+   <span class="small muted">${fmtDate(s.fecha)} · RPE objetivo ${s.rpe_objetivo_sesion}. Elige el peso con el que cumplas el objetivo de cada ejercicio y apunta los kilos y el tiempo de cada serie.</span>
+   <div class="log-row small muted" style="grid-template-columns:1fr 70px 64px"><span>Ejercicio</span><span>kg</span><span>tiempo s</span></div>
    ${ts.map(t=>{const e=one("EJERCICIO",x=>x.id_ejercicio===t.id_ejercicio),ref=lastKg(u.id_usuario,t.id_ejercicio,s.fecha);
      return `<div class="log-row" style="grid-template-columns:1fr 70px 64px"><label for="kg${t.id_tarea}"><b>${e.nombre}</b><br><span class="dose muted" style="white-space:normal">${t.series}×${t.repeticiones} · ${esc(paramText(t))}${ref!=null?` · última vez ${num(ref)} kg`:""}</span></label>
      <input id="kg${t.id_tarea}" type="number" step="0.5" min="0" value="${ref??""}" placeholder="—" aria-label="Carga real en kg">
@@ -575,6 +638,7 @@ function viewSesion(){
 const bind={
   perfil(scr){
     const n=scr.querySelector("#btnNew"); if(n)n.onclick=()=>{formOpen=true;cur=null;flashMsg=null;render()};
+    const rs=scr.querySelector("#btnReset"); if(rs)rs.onclick=()=>{seed();tab="perfil";formOpen=false;flashMsg=null;render()};
     const f=scr.querySelector("#fReg"); if(!f)return;
     f.querySelectorAll('input[name=les]').forEach(cb=>cb.onchange=()=>{f.querySelector(`[data-les="${cb.value}"]`).hidden=!cb.checked});
     scr.querySelector("#btnCancel").onclick=()=>{formOpen=false;cur=DB.USUARIO[0].id_usuario;render()};
@@ -590,12 +654,12 @@ const bind={
   plan(scr){
     scr.querySelector("#fPlan").onsubmit=ev=>{ev.preventDefault();clearNew();begin("Generar plan");
       generatePlan(user(),scr.querySelector("#p_fase").value,mondayOf(scr.querySelector("#p_ini").value||today()));
-      selTable="TAREAS";flashMsg=["ok","Plan generado: PLAN, 3 SESION, una fila en TAREAS por ejercicio, sus filas en RECOMENDADO_PARA, DESARROLLA y PREVIENE_MEJORA, y su parámetro."];render()};
+      selTable="TAREAS";flashMsg=["ok","Plan generado: 3 sesiones por semana adaptadas a tu perfil."];render()};
     scr.querySelectorAll(".psel").forEach(s=>s.onchange=()=>{const t=one("TAREAS",x=>x.id_tarea===+s.dataset.t);const before=t.parametro_elegible;if(s.value===before)return;
       clearNew();begin("Cambiar parámetro de una tarea");setParam(t,s.value);selTable=PARAM_TABLE[s.value];
-      flashMsg=["ok",`${esc(one("EJERCICIO",e=>e.id_ejercicio===t.id_ejercicio).nombre)}: de ${PARAM_LABEL[before]} a ${PARAM_LABEL[s.value]}. Se borra su fila de ${PARAM_TABLE[before]} y se crea una en ${PARAM_TABLE[s.value]}.`];render()});
+      flashMsg=["ok",`${esc(one("EJERCICIO",e=>e.id_ejercicio===t.id_ejercicio).nombre)}: de ${PARAM_LABEL[before]} a ${PARAM_LABEL[s.value]}.`];render()});
     const n=scr.querySelector("#btnNext"); if(n)n.onclick=()=>{clearNew();begin("Semana siguiente");nextWeek(activePlan());selTable="TAREAS";
-      flashMsg=["ok","Semana nueva creada con las mismas tareas y parámetros. La referencia de kilos de cada tarea pasa a ser lo que se movió esta semana."];render()};
+      flashMsg=["ok","Semana nueva creada. Los kilos de referencia se actualizan con lo que hiciste esta semana."];render()};
   },
   sesion(scr){
     scr.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
@@ -604,14 +668,13 @@ const bind={
       by("TAREAS",t=>t.id_sesion===s.id_sesion).forEach(t=>{const kg=f.querySelector("#kg"+t.id_tarea).value,ts=f.querySelector("#ts"+t.id_tarea).value;
         upd("TAREAS",t,{carga_real_kg:kg===""?null:+kg,tiempo_ejecucion:ts===""?null:+ts})});
       upd("SESION",s,{completada:"sí"});
-      selTable="TAREAS";flashMsg=["ok","Sesión guardada: kilos y tiempo en cada fila de TAREAS, y la SESION marcada como completada. Mira la evolución en Progreso."];render()};
+      selTable="TAREAS";flashMsg=["ok","Sesión guardada. Mira tu evolución en Progreso."];render()};
   }
 };
 document.querySelectorAll(".ph-nav button").forEach(b=>b.onclick=()=>{if(formOpen&&!user()){cur=DB.USUARIO[0].id_usuario}go(b.dataset.tab)});
 document.getElementById("userSel").onchange=e=>{if(e.target.value==="new"){formOpen=true;cur=null;tab="perfil";flashMsg=null}else{cur=+e.target.value;formOpen=false;flashMsg=null}render()};
-document.getElementById("btnReset").onclick=()=>{seed();tab="perfil";formOpen=false;render()};
 
-seed(); render();
+if(!load())seed(); render();
 })();
 </script>
 </body>
