@@ -183,6 +183,10 @@ body{background:radial-gradient(1200px 600px at 50% -10%,var(--accent-soft),tran
 .shell{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
 .side{background:linear-gradient(170deg,var(--hero-1),var(--hero-2));color:#ffffff;padding:28px 20px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh;overflow:auto}
 .side-brand{font-family:var(--f-display);font-size:30px;font-weight:700;letter-spacing:.06em;color:var(--gold);line-height:1;display:flex;flex-direction:column;gap:6px}
+.sync{margin-top:auto;font-size:12.5px;line-height:1.35;color:rgba(255,255,255,.78);display:flex;gap:8px;align-items:flex-start}
+.sync::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;margin-top:4px;background:#ffcf5c}
+.sync[data-st=ok]::before{background:#3ddc97}
+.sync[data-st=error]::before{background:#ff6b6b}
 .side-brand small{font-family:var(--f-body);font-size:13px;letter-spacing:0;font-weight:400;color:rgba(255,255,255,.75)}
 .side .who{display:flex;flex-direction:column;gap:2px;margin-top:18px;padding-top:18px;border-top:1px solid rgba(255,255,255,.18)}
 .side .who b{font-family:var(--f-display);font-size:24px;line-height:1.1}
@@ -244,6 +248,7 @@ body{padding:0}
       <button role="tab" data-tab="sesion" aria-selected="false">Sesión</button>
       <button role="tab" data-tab="progreso" aria-selected="false">Progreso</button>
     </nav>
+    <div class="sync" id="syncSt" data-st="saving">Conectando con la base de datos…</div>
   </aside>
   <main class="main">
     <header class="main-head"><h1 id="secTitle">Perfil</h1><p id="secSub"></p></header>
@@ -504,7 +509,50 @@ function renderTable(){
 const KEY="futgrowth-app-v1";
 function save(){try{const clean={};for(const t in DB)clean[t]=DB[t].map(r=>{const o={...r};delete o.__new;return o});localStorage.setItem(KEY,JSON.stringify({DB:clean,cur}))}catch(e){}}
 function load(){try{const st=JSON.parse(localStorage.getItem(KEY)||"null");if(st&&st.DB&&st.DB.USUARIO&&st.DB.USUARIO.length){catalog();DB=st.DB;cur=st.cur||DB.USUARIO[0].id_usuario;return true}}catch(e){}return false}
-function renderDB(){save()}
+// ---------- Supabase: todos los datos de la app se guardan en la base de datos ----------
+const SB_URL="https://diruspaspgiaolxjrfjt.supabase.co", SB_KEY="sb_publishable_PiTUV0-r0k_xXW421Cfh7A_5FHU_guF";
+const SB_ORDER=["POSICION","LESION","OBJETIVO_MEJORA","EJERCICIO","USUARIO","SUFRE","PERSIGUE","PLAN","SESION","TAREAS","RECOMENDADO_PARA","DESARROLLA","PREVIENE_MEJORA","PARAMETROS_ENCODER","PARAMETROS_RIR","PARAMETROS_RPE"];
+const SB_BOOL={SESION:["completada"],SUFRE:["recurrente"]};
+let SNAP=null, pushing=false, dirty=false;
+function setSync(st,msg){const el=document.getElementById("syncSt");if(el){el.dataset.st=st;el.textContent=msg}}
+function sbFetch(path,opt={}){
+  return fetch(SB_URL+"/rest/v1/"+path,{...opt,headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",...(opt.headers||{})}})
+    .then(async r=>{if(!r.ok)throw new Error(r.status+" "+await r.text());return r.status===204?null:r.text().then(x=>x?JSON.parse(x):null)});
+}
+const pkOf=(t,r)=>SCHEMA[t].pk.map(c=>r[c]).join("|");
+function toDB(t,r){const o={};for(const c of SCHEMA[t].cols)o[c]=r[c]===undefined?null:r[c];(SB_BOOL[t]||[]).forEach(c=>{if(o[c]!=null)o[c]=(o[c]===true||o[c]==="sí")});return o}
+function fromDB(t,r){const o={};for(const c of SCHEMA[t].cols)o[c]=r[c];(SB_BOOL[t]||[]).forEach(c=>{if(o[c]!=null)o[c]=o[c]?"sí":"no"});return o}
+function snapshot(db){const s={};for(const t of SB_ORDER){s[t]=new Map();(db[t]||[]).forEach(r=>s[t].set(pkOf(t,r),JSON.stringify(toDB(t,r))))}return s}
+async function sbLoadAll(){
+  const db={};
+  await Promise.all(SB_ORDER.map(async t=>{const rows=await sbFetch(t.toLowerCase()+"?select=*&limit=100000");db[t]=rows.map(r=>fromDB(t,r))}));
+  return db;
+}
+async function sbPush(){
+  if(!SNAP)return;
+  if(pushing){dirty=true;return}
+  pushing=true; setSync("saving","Guardando en la base de datos…");
+  try{
+    do{
+      dirty=false;
+      const next=snapshot(DB);
+      for(const t of [...SB_ORDER].reverse()){
+        for(const [k,v] of SNAP[t]) if(!next[t].has(k)){
+          const row=JSON.parse(v), q=SCHEMA[t].pk.map(c=>c+"=eq."+encodeURIComponent(row[c])).join("&");
+          await sbFetch(t.toLowerCase()+"?"+q,{method:"DELETE"});
+        }
+      }
+      for(const t of SB_ORDER){
+        const up=[]; for(const [k,v] of next[t]) if(SNAP[t].get(k)!==v) up.push(JSON.parse(v));
+        if(up.length) await sbFetch(t.toLowerCase()+"?on_conflict="+SCHEMA[t].pk.join(","),{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(up)});
+      }
+      SNAP=next;
+    }while(dirty);
+    setSync("ok","Datos guardados en la base de datos (Supabase)");
+  }catch(e){console.error(e);setSync("error","No se ha podido guardar en la base de datos. Se reintentará con el próximo cambio.")}
+  finally{pushing=false}
+}
+function renderDB(){save();sbPush()}
 
 // ---------- rendering: phone ----------
 function user(){return one("USUARIO",u=>u.id_usuario===cur)}
@@ -540,7 +588,7 @@ function viewPerfil(){
     return `<div><b>${l.nombre}</b><div class="chips"><span class="chip">${s.gravedad}</span><span class="chip">${s.estado}</span>${s.recurrente==="sí"?'<span class="chip warn">recurrente</span>':""}<span class="chip ${rel?"warn":"ok"}">${rel?"cuenta para el plan":"no condiciona el plan"}</span></div><span class="small muted">Última: ${fmtDate(s.fecha_ultima)}</span></div>`}).join(""):'<span class="muted">Sin lesiones registradas</span>'}${lesForm?lesFormHtml(u):'<button class="btn small" type="button" id="btnAddLes" style="align-self:flex-start">+ Añadir lesión</button>'}</div>
   <div class="card"><span class="eyebrow">Qué quiero mejorar</span><div class="chips">${obj.map(p=>`<span class="chip acc">${one("OBJETIVO_MEJORA",o=>o.id_objetivo===p.id_objetivo).nombre}</span>`).join("")||'<span class="muted">Sin objetivos</span>'}</div></div>
   <button class="btn" type="button" id="btnNew">Dar de alta a otro jugador</button>
-  <button class="btn small" type="button" id="btnReset" style="align-self:center;border:0;background:none;color:var(--muted)">Volver a los datos de ejemplo</button>`;
+`;
 }
 function lesFormHtml(u){
   const mine=by("SUFRE",x=>x.id_usuario===u.id_usuario).map(x=>x.id_lesion);
@@ -740,7 +788,22 @@ const bind={
 document.querySelectorAll(".ph-nav button").forEach(b=>b.onclick=()=>{if(formOpen&&!user()){cur=DB.USUARIO[0].id_usuario}go(b.dataset.tab)});
 document.getElementById("userSel").onchange=e=>{lesForm=false;if(e.target.value==="new"){formOpen=true;cur=null;tab="perfil";flashMsg=null}else{cur=+e.target.value;formOpen=false;flashMsg=null}render()};
 
-if(!load())seed(); render();
+(async()=>{
+  let savedCur=null; try{savedCur=(JSON.parse(localStorage.getItem(KEY)||"null")||{}).cur}catch(e){}
+  try{
+    const remote=await sbLoadAll();
+    if(remote.USUARIO.length&&remote.EJERCICIO.length){
+      catalog(); DB=remote; SNAP=snapshot(remote);
+      cur=DB.USUARIO.some(u=>u.id_usuario===savedCur)?savedCur:DB.USUARIO[0].id_usuario;
+      flashMsg=null;
+    }else{ SNAP=snapshot(remote); seed(); }
+    render();
+  }catch(e){
+    console.error(e); SNAP=null;
+    if(!load())seed(); render();
+    setSync("error","Sin conexión con la base de datos: los cambios se guardan solo en este navegador.");
+  }
+})();
 })();
 </script>
 </body>
