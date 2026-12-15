@@ -284,6 +284,18 @@ body{background:radial-gradient(1200px 600px at 50% -10%,var(--accent-soft),tran
 .btn.danger{color:var(--bad)}
 .row4{display:grid;grid-template-columns:2fr 1.5fr 1fr 1.3fr;gap:10px}
 @media (max-width:860px){.row4{grid-template-columns:1fr 1fr}}
+/* arrastrar sesiones y bloques */
+@media (pointer:fine){.sbtn[data-drag="1"]{cursor:grab;touch-action:none}}
+.sbtn.lifted{opacity:.35}
+.ghost{position:fixed;z-index:60;pointer-events:none;margin:0;box-shadow:0 14px 30px -10px rgba(0,0,0,.5)}
+.day.drop-ok{border-color:var(--turf);box-shadow:0 0 0 3px var(--turf-soft)}
+.day.drop-bad{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
+body.resizing,body.resizing *{cursor:ew-resize!important;user-select:none}
+.bar{position:relative;padding-right:14px}
+.grip{position:absolute;top:0;right:0;bottom:0;width:11px;cursor:ew-resize;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.14)}
+.grip::before{content:"";width:3px;height:16px;border-left:1px solid rgba(255,255,255,.85);border-right:1px solid rgba(255,255,255,.85)}
+.bar.resizing{z-index:3;box-shadow:0 10px 20px -8px rgba(0,0,0,.55)}
 /* app-only layout */
 body{padding:0}
 .app{min-height:100vh;min-height:100dvh;display:flex;justify-content:center;align-items:center;padding:20px 16px}
@@ -474,7 +486,8 @@ function setParam(t,kind){
   upd("TAREAS",t,{parametro_elegible:kind});
   return insParam(kind,t);
 }
-function blockOf(s){return BLOCKS.find(b=>b.md===s.dia_respecto_partido)}
+// the session type is kept when a session is moved to another day: each type has its own target RPE
+function blockOf(s){return BLOCKS.find(b=>b.rpe===+s.rpe_objetivo_sesion)||BLOCKS.find(b=>b.md===s.dia_respecto_partido)||BLOCKS[0]}
 function dose(block,fase){
   const comp=fase==="competición";
   if(block.key==="A")return {series:comp?3:4,repeticiones:5,descanso_s:150};
@@ -586,6 +599,25 @@ function resizeBlock(p,dw){
   const lastW=mondayOf(p.fecha_fin), ss=planSessions(p).filter(s=>s.fecha>=lastW);
   if(ss.some(s=>s.completada==="sí"))return "La última semana del bloque ya tiene sesiones hechas, así que no se puede quitar.";
   removeSessions(ss); p.fecha_fin=addDays(lastW,-1); p.estado=planStatus(p); return null;
+}
+// moving a session to another day of its week (the day relative to the match is updated)
+const MD_OF=[1,2,-4,-3,-2,-1,0];
+function sessionMoveProblem(s,date){
+  if(s.completada==="sí")return "esta sesión ya está hecha";
+  if(date===s.fecha)return "";
+  if(weekdayOf(date)===6)return "el domingo es día de partido";
+  if(date<today())return "ese día ya ha pasado";
+  const other=one("SESION",x=>x.id_plan===s.id_plan&&x.fecha===date);
+  if(other&&other.completada==="sí")return "ese día ya tiene una sesión hecha";
+  if(other&&s.fecha<today())return "esa sesión está atrasada; muévela a un día libre";
+  return null;
+}
+function moveSession(s,date){
+  const why=sessionMoveProblem(s,date); if(why!==null)return why;
+  const other=one("SESION",x=>x.id_plan===s.id_plan&&x.fecha===date), old=s.fecha;
+  if(other){other.fecha=old;other.dia_respecto_partido=MD_OF[weekdayOf(old)]}
+  s.fecha=date; s.dia_respecto_partido=MD_OF[weekdayOf(date)];
+  return null;
 }
 function deleteBlock(p){
   if(startedBlock(p))return "Este bloque ya tiene sesiones hechas, así que no se puede eliminar.";
@@ -707,7 +739,7 @@ function render(){
   if(cur!==lastCur){planWeek=null;selSes=null;sesSel=null;blockSel=null;delArm=null;lastCur=cur}
   syncEstados();
   renderHead();
-  const TT={perfil:["Perfil","Tus datos, lesiones y objetivos. Con ellos se prepara tu plan."],temporada:["Temporada","Programa los objetivos del jugador por bloques de semanas en el calendario del año. Arrastra un bloque para cambiarlo de semana."],plan:["Plan semanal","Las sesiones de cada semana del bloque, repartidas de lunes a domingo según el día de partido."],sesion:["Sesión de hoy","Elige qué sesión vas a hacer y registra los kilos y el tiempo de cada ejercicio."],progreso:["Progreso","Cómo evolucionan tus cargas semana a semana."]};
+  const TT={perfil:["Perfil","Tus datos, lesiones y objetivos. Con ellos se prepara tu plan."],temporada:["Temporada","Programa los objetivos del jugador por bloques de semanas en el calendario del año. Arrastra un bloque para moverlo o su borde derecho para cambiar su duración."],plan:["Plan semanal","Las sesiones de cada semana del bloque, repartidas de lunes a domingo según el día de partido."],sesion:["Sesión de hoy","Elige qué sesión vas a hacer y registra los kilos y el tiempo de cada ejercicio."],progreso:["Progreso","Cómo evolucionan tus cargas semana a semana."]};
   document.getElementById("secTitle").textContent=formOpen&&!user()?"Alta de jugador":TT[tab][0];
   document.getElementById("secSub").textContent=formOpen&&!user()?"Rellena el perfil del jugador nuevo.":TT[tab][1];
   const scr=document.getElementById("screen");
@@ -846,9 +878,9 @@ function viewPlan(){
   const days=DAYS.map((dn,i)=>{const d=addDays(planWeek,i), s=wsess.find(x=>x.fecha===d), num=+d.slice(8,10);
     let body;
     if(s){const b=blockOf(s),dn2=s.completada==="sí";
-      body=`<button type="button" class="sbtn t-${b.key}" data-s="${s.id_sesion}" aria-pressed="${s.id_sesion===selSes}"><b>${b.nombre}</b><span class="md">${mdTxt(s)}</span><span class="st${dn2?" done":""}">${dn2?"✓ Hecha":"Pendiente"} · ${nTasks(s)} ejercicios</span></button>`}
+      body=`<button type="button" class="sbtn t-${b.key}" data-s="${s.id_sesion}" data-drag="${dn2?0:1}" aria-pressed="${s.id_sesion===selSes}" title="${dn2?"Sesión hecha":"Arrastra a otro día para cambiarla"}"><b>${b.nombre}</b><span class="md">${mdTxt(s)}</span><span class="st${dn2?" done":""}">${dn2?"✓ Hecha":"Pendiente"} · ${nTasks(s)} ejercicios</span></button>`}
     else body=i===6?`<span class="match">Partido</span>`:`<span class="rest-txt">Descanso</span>`;
-    return `<div class="day${s?"":" rest"}${d===today()?" today":""}"><div class="day-h"><span class="dname">${dn}${d===today()?" · hoy":""}</span><span class="dnum">${num}</span></div>${body}</div>`}).join("");
+    return `<div class="day${s?"":" rest"}${d===today()?" today":""}" data-d="${d}"><div class="day-h"><span class="dname">${dn}${d===today()?" · hoy":""}</span><span class="dnum">${num}</span></div>${body}</div>`}).join("");
   const s=one("SESION",x=>x.id_sesion===selSes);
   let detail="";
   if(s&&wsess.includes(s)){const b=blockOf(s),pend=s.completada==="no",ts=by("TAREAS",t=>t.id_sesion===s.id_sesion).sort((a,b)=>a.orden-b.orden);
@@ -865,6 +897,7 @@ function viewPlan(){
      <b>Semana ${bi+1} de ${bw.length} · ${weekRange(planWeek)}</b>
      <button class="btn small" type="button" id="wNext" ${wi>=ws.length-1?"disabled":""}>${nextLbl}</button></div>
      <div class="week">${days}</div>
+     ${wsess.some(x=>x.completada==="no")?`<span class="small muted" id="wkHint">Arrastra una sesión pendiente a otro día para cambiarla de día. Si la sueltas sobre otra sesión, se intercambian.</span>`:""}
      ${wsess.length?"":`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn primary" type="button" id="btnFill">Generar las sesiones que faltan</button><span class="small muted">Esta semana del bloque todavía no tiene sesiones.</span></div>`}</div>
    ${detail}
    ${disc.length?`<div class="card"><span class="eyebrow">Ejercicios descartados para este jugador</span>${disc.map(([e,r])=>`<div class="small"><b>${e.nombre}</b> <span class="chip bad">${esc(r)}</span></div>`).join("")}</div>`:""}`;
@@ -927,7 +960,7 @@ function viewTemporada(){
     cells+=`<div class="wk${alt?" alt":""}${w===mon?" now":""}" style="grid-column:${i+1};grid-row:3/${3+lanes}"></div>`}
   const bars=inYear.map(p=>{const X=planObjective(p), n=blockWeeks(p).length, st=startedBlock(p);
     const c0=Math.max(0,diffDays(mondayOf(p.fecha_inicio),w0)/7), c1=Math.min(N,diffDays(mondayOf(p.fecha_fin),w0)/7+1);
-    return `<button type="button" class="bar${st?" locked":""}" data-b="${p.id_plan}" aria-pressed="${p.id_plan===blockSel}" style="grid-column:${c0+1}/${c1+1};grid-row:${laneOf[p.id_plan]+3};--c:${objColor(X)}" title="${esc(objName(X))} · ${rangeTxt(p.fecha_inicio,p.fecha_fin)} · ${n} semanas${st?" · ya empezado, no se puede mover":""}"><b>${esc(objName(X).split(" ")[0])}</b><span>${n} sem${st?" · en curso":""}</span></button>`}).join("");
+    return `<button type="button" class="bar${st?" locked":""}" data-b="${p.id_plan}" aria-pressed="${p.id_plan===blockSel}" style="grid-column:${c0+1}/${c1+1};grid-row:${laneOf[p.id_plan]+3};--c:${objColor(X)}" title="${esc(objName(X))} · ${rangeTxt(p.fecha_inicio,p.fecha_fin)} · ${n} semanas${st?" · ya empezado, no se puede mover":""}"><b>${esc(objName(X).split(" ")[0])}</b><span>${n} sem${st?" · en curso":""}</span><span class="grip" title="Arrastra para alargar o acortar"></span></button>`}).join("");
   const list=inYear.map(p=>{const X=planObjective(p),n=blockWeeks(p).length;return `<button type="button" class="bchip" data-pickb="${p.id_plan}" aria-pressed="${p.id_plan===blockSel}"><span class="odot" style="background:${objColor(X)}"></span><b>${esc(objName(X))}</b> · ${rangeTxt(p.fecha_inicio,p.fecha_fin)} · ${n} sem</button>`}).join("");
   const legend=DB.OBJETIVO_MEJORA.map(o=>`<span><span class="odot" style="background:${objColor(o.id_objetivo)}"></span>${esc(o.nombre)}</span>`).join("");
   const outside=ps.filter(p=>!inYear.includes(p)).length;
@@ -955,7 +988,7 @@ function viewTemporada(){
     <button class="btn primary" type="submit" style="align-self:flex-start">Añadir al calendario</button></form>`;
   return `<div class="card wide"><div class="week-nav"><button class="btn small" type="button" id="yPrev">‹ ${seasonTxt(Y-1)}</button><b>Temporada ${seasonTxt(Y)} · julio a junio</b><button class="btn small" type="button" id="yNext">${seasonTxt(Y+1)} ›</button></div>
     <div class="year-wrap"><div class="year" data-n="${N}" style="--n:${N};grid-template-rows:auto auto repeat(${lanes},58px)">${months}${ticks}${cells}${bars}</div></div>
-    <span class="small muted" id="dragInfo">${inYear.length?"Arrastra un bloque a otra semana para moverlo, o púlsalo para ver sus opciones. Los bloques ya empezados no se mueven.":`No hay objetivos programados en la temporada ${seasonTxt(Y)}${outside?` (hay ${outside} en otras temporadas)`:""}. Prográmalos con el formulario de abajo.`}</span>
+    <span class="small muted" id="dragInfo">${inYear.length?"Arrastra un bloque a otra semana para moverlo y arrastra su borde derecho para alargarlo o acortarlo. Púlsalo para ver sus opciones. Los bloques ya empezados no se mueven, pero sí se alargan o acortan.":`No hay objetivos programados en la temporada ${seasonTxt(Y)}${outside?` (hay ${outside} en otras temporadas)`:""}. Prográmalos con el formulario de abajo.`}</span>
     ${list?`<div class="blist">${list}</div>`:""}
     <div class="legend"><span>Colores:</span>${legend}</div></div>
    ${detail}
@@ -1007,7 +1040,46 @@ const bind={
     scr.querySelectorAll(".psel").forEach(s=>s.onchange=()=>{const t=one("TAREAS",x=>x.id_tarea===+s.dataset.t);const before=t.parametro_elegible;if(s.value===before)return;
       clearNew();begin("Cambiar parámetro de una tarea");setParam(t,s.value);selTable=PARAM_TABLE[s.value];
       flashMsg=["ok",`${esc(one("EJERCICIO",e=>e.id_ejercicio===t.id_ejercicio).nombre)}: de ${PARAM_LABEL[before]} a ${PARAM_LABEL[s.value]}.`];render()});
-    scr.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{selSes=+b.dataset.s;flashMsg=null;render()});
+    const hint=scr.querySelector("#wkHint");
+    scr.querySelectorAll(".sbtn[data-s]").forEach(btn=>{
+      const s=one("SESION",x=>x.id_sesion===+btn.dataset.s), can=btn.dataset.drag==="1";
+      btn.onclick=e=>{if(e.detail===0){selSes=s.id_sesion;flashMsg=null;render()}};
+      btn.onpointerdown=e=>{
+        if(e.button!==0)return;
+        if(e.pointerType!=="mouse"&&!can)return;
+        const r=btn.getBoundingClientRect(), x0=e.clientX, y0=e.clientY; let ghost=null, target=null, moved=false;
+        try{btn.setPointerCapture(e.pointerId)}catch(_){}
+        const clear=()=>scr.querySelectorAll(".day.drop-ok,.day.drop-bad").forEach(d=>d.classList.remove("drop-ok","drop-bad"));
+        const stop=()=>{btn.onpointermove=null;btn.onpointerup=null;btn.onpointercancel=null;if(ghost)ghost.remove();document.body.classList.remove("dragging");btn.classList.remove("lifted");clear()};
+        btn.onpointermove=ev=>{
+          if(!moved&&Math.hypot(ev.clientX-x0,ev.clientY-y0)<6)return;
+          moved=true; if(!can)return;
+          if(!ghost){ghost=btn.cloneNode(true);ghost.classList.add("ghost");ghost.removeAttribute("id");
+            Object.assign(ghost.style,{width:r.width+"px",height:r.height+"px",left:r.left+"px",top:r.top+"px"});
+            document.body.appendChild(ghost);document.body.classList.add("dragging");btn.classList.add("lifted")}
+          ghost.style.transform=`translate(${ev.clientX-x0}px,${ev.clientY-y0}px) rotate(-2deg)`;
+          const el=document.elementFromPoint(ev.clientX,ev.clientY), day=el&&el.closest(".day[data-d]");
+          clear(); target=day?day.dataset.d:null;
+          if(!day||target===s.fecha){if(hint)hint.textContent="Suelta sobre otro día para cambiarla; fuera de la semana se queda donde estaba.";return}
+          const why=sessionMoveProblem(s,target), other=one("SESION",x=>x.id_plan===s.id_plan&&x.fecha===target);
+          day.classList.add(why?"drop-bad":"drop-ok");
+          if(hint)hint.textContent=why?`No se puede: ${why}.`:`Soltar en ${DAYS[weekdayOf(target)].toLowerCase()} ${+target.slice(8,10)}${other?` (se intercambia con ${blockOf(other).nombre})`:""}.`;
+        };
+        btn.onpointerup=()=>{
+          stop();
+          if(!moved){selSes=s.id_sesion;flashMsg=null;render();return}
+          if(!can){flashMsg=["","Las sesiones hechas no se pueden mover."];render();return}
+          if(!target||target===s.fecha){render();return}
+          const other=one("SESION",x=>x.id_plan===s.id_plan&&x.fecha===target);
+          clearNew();begin("Mover sesión");const err=moveSession(s,target);selSes=s.id_sesion;
+          const swapTxt=!err&&other?` ${esc(blockOf(other).nombre)} pasa al ${DAYS[weekdayOf(other.fecha)].toLowerCase()} ${+other.fecha.slice(8,10)}.`:"";
+          const b=blockOf(s), late=!err&&s.dia_respecto_partido===-1&&b.key!=="C";
+          flashMsg=err?["",`No se puede mover: ${err}.`]:[late?"":"ok",`${esc(b.nombre)} pasa al ${DAYS[weekdayOf(s.fecha)].toLowerCase()} ${+s.fecha.slice(8,10)} (${mdTxt(s)}).${swapTxt}${late?" Ojo: es el día antes del partido; mejor una sesión suave.":""}`];
+          render();
+        };
+        btn.onpointercancel=()=>{stop();render()};
+      };
+    });
     scr.querySelectorAll("[data-do]").forEach(b=>b.onclick=()=>{sesSel=+b.dataset.do;go("sesion")});
     const ws=allWeeks(cur), wp=scr.querySelector("#wPrev"), wn=scr.querySelector("#wNext");
     if(wp)wp.onclick=()=>{planWeek=ws[ws.indexOf(planWeek)-1];selSes=null;flashMsg=null;render()};
@@ -1028,24 +1100,45 @@ const bind={
       bar.onclick=e=>{if(e.detail===0){blockSel=id;delArm=null;flashMsg=null;render()}};
       bar.onpointerdown=e=>{
         if(e.button!==0)return; e.preventDefault();
-        const cw=grid.getBoundingClientRect().width/+grid.dataset.n, x0=e.clientX; let dw=0, moved=false;
+        const resize=!!e.target.closest(".grip"), cw=grid.getBoundingClientRect().width/+grid.dataset.n, x0=e.clientX, col0=bar.style.gridColumn;
+        const [c0,c1]=col0.split("/").map(x=>+x); let dw=0, moved=false;
         try{bar.setPointerCapture(e.pointerId)}catch(_){}
+        const stop=()=>{bar.onpointermove=null;bar.onpointerup=null;bar.onpointercancel=null;document.body.classList.remove("dragging","resizing")};
         bar.onpointermove=ev=>{
-          const dx=ev.clientX-x0; if(Math.abs(dx)>4)moved=true; if(locked||!moved)return;
-          dw=Math.round(dx/cw); bar.classList.add("dragging"); bar.style.transform=`translateX(${dw*cw}px)`;
+          const dx=ev.clientX-x0; if(Math.abs(dx)>4)moved=true; if(!moved)return;
+          if(resize){
+            const n=blockWeeks(p).length; dw=Math.max(1-n,Math.min(26-n,Math.round(dx/cw)));
+            document.body.classList.add("resizing"); bar.classList.add("resizing"); bar.style.gridColumn=`${c0}/${Math.max(c0+1,c1+dw)}`;
+            const fin=addDays(p.fecha_fin,7*dw), lastKeep=addDays(mondayOf(fin),7);
+            const why=!dw?"":dw>0&&overlapping(p.id_usuario,p.fecha_inicio,fin,id)?"se solapa con el bloque siguiente":dw<0&&planSessions(p).some(s=>s.fecha>=lastKeep&&s.completada==="sí")?"esas semanas ya tienen sesiones hechas":"";
+            bar.classList.toggle("bad",!!why);
+            info.textContent=dw?`${n+dw} ${n+dw===1?"semana":"semanas"}: ${rangeTxt(p.fecha_inicio,fin)}${why?` · no se puede: ${why}`:""}`:"Suelta aquí para dejarlo como estaba.";
+            return;
+          }
+          if(locked)return;
+          dw=Math.round(dx/cw); document.body.classList.add("dragging"); bar.classList.add("dragging"); bar.style.transform=`translateX(${dw*cw}px)`;
           const ini=addDays(p.fecha_inicio,7*dw), fin=addDays(p.fecha_fin,7*dw);
           const why=!dw?"":ini<mondayOf(today())?"semana que ya ha pasado":overlapping(p.id_usuario,ini,fin,id)?"se solapa con otro bloque":"";
           bar.classList.toggle("bad",!!why);
           info.textContent=dw?`Mover a ${rangeTxt(ini,fin)}${why?` · no se puede: ${why}`:""}`:"Suelta aquí para dejarlo donde estaba.";
         };
-        const end=()=>{
-          bar.onpointermove=null; bar.onpointerup=null; bar.onpointercancel=null;
-          blockSel=id; delArm=null;
-          if(!moved||!dw||locked){flashMsg=locked&&moved?["","Este bloque ya tiene sesiones hechas, así que no se puede mover. Sí puedes alargarlo o acortarlo."]:null;render();return}
+        bar.onpointerup=()=>{
+          stop(); blockSel=id; delArm=null;
+          if(!moved||!dw){flashMsg=locked&&moved&&!resize?["","Este bloque ya tiene sesiones hechas, así que no se puede mover. Sí puedes alargarlo o acortarlo arrastrando su borde derecho."]:null;render();return}
+          if(resize){
+            const fin=addDays(p.fecha_fin,7*dw), lastKeep=addDays(mondayOf(fin),7);
+            const bad=dw>0?overlapping(p.id_usuario,p.fecha_inicio,fin,id):planSessions(p).some(s=>s.fecha>=lastKeep&&s.completada==="sí");
+            if(bad){flashMsg=["",dw>0?"No se puede alargar tanto: se solaparía con el bloque siguiente.":"No se puede acortar tanto: esas semanas ya tienen sesiones hechas."];render();return}
+            clearNew();begin("Cambiar duración del bloque");let err=null;
+            for(let i=0;i<Math.abs(dw)&&!err;i++)err=resizeBlock(p,Math.sign(dw));
+            const n=blockWeeks(p).length;
+            flashMsg=err?["",err]:["ok",`El bloque dura ahora ${n} ${n===1?"semana":"semanas"}: ${rangeTxt(p.fecha_inicio,p.fecha_fin)}.`];render();return;
+          }
+          if(locked){flashMsg=["","Este bloque ya tiene sesiones hechas, así que no se puede mover. Sí puedes alargarlo o acortarlo arrastrando su borde derecho."];render();return}
           clearNew();begin("Mover bloque");const err=moveBlock(p,dw);if(!err)showBlockSeason(p);
           flashMsg=err?["",err]:["ok",`Bloque de ${esc(objName(planObjective(p)).toLowerCase())} movido: ${rangeTxt(p.fecha_inicio,p.fecha_fin)}.`];render();
         };
-        bar.onpointerup=end; bar.onpointercancel=()=>{bar.onpointermove=null;render()};
+        bar.onpointercancel=()=>{stop();render()};
       };
     });
     scr.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>{const p=selP();clearNew();begin("Mover bloque");const err=moveBlock(p,+b.dataset.mv);delArm=null;if(!err)showBlockSeason(p);
