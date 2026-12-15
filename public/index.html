@@ -298,6 +298,8 @@ body{background:radial-gradient(1200px 600px at 50% -10%,var(--accent-soft),tran
 .ex-edit input{width:74px}
 .xbtn{border:0;background:none;color:var(--muted);cursor:pointer;font-size:14px;line-height:1;padding:5px 7px;border-radius:7px}
 .xbtn:hover{color:var(--bad);background:var(--bad-soft)}
+.newex{display:flex;flex-direction:column;gap:10px;border:1px dashed var(--accent);border-radius:12px;padding:14px;background:var(--accent-soft)}
+.newex .f input,.newex .f select{background:var(--surface)}
 .add-ex{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:12px}
 .add-ex select{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:100%}
 .type-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -438,6 +440,7 @@ const BLOCKS=[
 
 // ---------- state ----------
 let DB, cur, tab="perfil", ops={}, touched={}, selTable="TAREAS", formOpen=false, flashMsg=null, lesForm=false;
+let newExOpen=false;
 let planWeek=null, selSes=null, sesSel=null, lastCur, seasonYear=null, blockSel=null, delArm=null, addDay=null, delSesArm=null;
 const today=()=>new Date().toISOString().slice(0,10);
 const by=(t,f)=>DB[t].filter(f);
@@ -464,13 +467,25 @@ function exLesions(exId){
   return DB.LESION.filter(l=>k.les.includes(l.id_lesion)||(l.id_lesion>BASE_LES&&zones.has(normZ(l.zona_corporal)))).map(l=>l.id_lesion);
 }
 function relevantInjuries(u){return by("SUFRE",s=>s.id_usuario===u&&(s.estado!=="recuperada"||s.recurrente==="sí"))}
+// exercises created in the app are not in the code's catalog: what they work comes from DESARROLLA of their tasks
+function ensureKnow(){
+  for(const e of DB.EJERCICIO){
+    const k=KNOW[e.id_ejercicio]; if(k&&!k.custom)continue;
+    const tids=new Set(DB.TAREAS.filter(t=>t.id_ejercicio===e.id_ejercicio).map(t=>t.id_tarea));
+    const obj=[...new Set(DB.DESARROLLA.filter(d=>tids.has(d.id_tarea)).map(d=>d.id_objetivo))];
+    KNOW[e.id_ejercicio]={obj:obj.length?obj:(k?k.obj:[]),pos:[],les:[],custom:true};
+  }
+}
+const isCustom=e=>!!(KNOW[e.id_ejercicio]&&KNOW[e.id_ejercicio].custom);
+const normName=x=>String(x||"").normalize("NFKD").replace(/[̀-ͯ]/g,"").trim().toLowerCase().replace(/\s+/g," ");
+const safeUrl=u=>/^https?:\/\/\S+$/i.test(String(u||"").trim())?String(u).trim():null;
 function scoreExercises(user){
   const ed=age(user.fecha_nacimiento);
   const inj=relevantInjuries(user.id_usuario).map(s=>s.id_lesion);
   const objs=by("PERSIGUE",p=>p.id_usuario===user.id_usuario).map(p=>p.id_objetivo);
   const out=[], discarded=[];
   for(const e of DB.EJERCICIO){
-    const k=KNOW[e.id_ejercicio]; let score=0;
+    const k=KNOW[e.id_ejercicio]; if(!k||k.custom)continue; let score=0;
     if(e.edad_minima>ed){discarded.push([e,`edad mínima ${e.edad_minima} años`]);continue}
     const el=exLesions(e.id_ejercicio);
     score+=3*el.filter(l=>inj.includes(l)).length+2*k.obj.filter(o=>objs.includes(o)).length+(k.pos.includes(user.id_posicion)?2:0);
@@ -653,7 +668,7 @@ function taskEdit(t,u){
   return `<div class="ex"><div class="ex-top"><b>${t.orden}. ${e.nombre}</b><button type="button" class="xbtn" data-deltask="${t.id_tarea}" title="Quitar este ejercicio de la sesión" aria-label="Quitar ${esc(e.nombre)}">✕</button></div>
     <div class="ex-edit">${inp("series","Series",1)}${inp("repeticiones","Reps",1)}${inp("descanso_s","Descanso s",15)}
       <label>Control<select class="psel" data-t="${t.id_tarea}" aria-label="Parámetro de ${esc(e.nombre)}">${Object.keys(PARAM_TABLE).map(k=>`<option value="${k}"${k===t.parametro_elegible?" selected":""}>${PARAM_LABEL[k]}</option>`).join("")}</select></label></div>
-    <span class="dose">${esc(paramText(t))}${ref!=null?` · la última vez ${num(ref)} kg`:""}</span>
+    <span class="dose">${esc(paramText(t))}${ref!=null?` · la última vez ${num(ref)} kg`:""}${safeUrl(e.url_video)?` · <a href="${esc(safeUrl(e.url_video))}" target="_blank" rel="noopener noreferrer">ver vídeo</a>`:""}</span>
     <div class="chips">${reasonChips(t,u).map(([c,x])=>`<span class="chip ${c}">${esc(x)}</span>`).join("")}</div></div>`;
 }
 function removeSessions(ss){
@@ -860,6 +875,7 @@ function renderHead(){
 }
 function render(){
   document.querySelectorAll(".ph-nav button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===tab)));
+  ensureKnow();
   if(cur!==lastCur){planWeek=null;selSes=null;sesSel=null;blockSel=null;delArm=null;addDay=null;delSesArm=null;lastCur=cur}
   syncEstados();
   renderHead();
@@ -871,7 +887,7 @@ function render(){
   bind[tab]&&bind[tab](scr);
   renderDB();
 }
-function go(t){tab=t;flashMsg=null;formOpen=false;lesForm=false;delArm=null;addDay=null;delSesArm=null;render();document.getElementById("screen").scrollTop=0}
+function go(t){tab=t;flashMsg=null;formOpen=false;lesForm=false;delArm=null;addDay=null;delSesArm=null;newExOpen=false;render();document.getElementById("screen").scrollTop=0}
 
 function viewPerfil(){
   if(formOpen)return viewRegistro();
@@ -1011,12 +1027,29 @@ function viewPlan(){
   const s=one("SESION",x=>x.id_sesion===selSes);
   let detail="";
   if(s&&wsess.includes(s)){const b=blockOf(s),pend=s.completada==="no",ts=by("TAREAS",t=>t.id_sesion===s.id_sesion).sort((a,b)=>a.orden-b.orden);
-    const inSes=new Set(ts.map(t=>t.id_ejercicio)), avail=scoreExercises(u).list.map(x=>x.e).filter(e=>!inSes.has(e.id_ejercicio)).sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
+    const inSes=new Set(ts.map(t=>t.id_ejercicio)), byName=(a,b)=>a.nombre.localeCompare(b.nombre,"es"), sc=scoreExercises(u);
+    const rec=sc.list.map(x=>x.e).filter(e=>!inSes.has(e.id_ejercicio)).sort(byName);
+    const mine=DB.EJERCICIO.filter(e=>isCustom(e)&&!inSes.has(e.id_ejercicio)).sort(byName);
+    const notRec=sc.discarded.filter(([e])=>!inSes.has(e.id_ejercicio)).sort((a,b)=>byName(a[0],b[0]));
+    const opts=(rec.length?`<optgroup label="Recomendados para este jugador">${rec.map(e=>`<option value="${e.id_ejercicio}">${esc(e.nombre)}</option>`).join("")}</optgroup>`:"")
+      +(mine.length?`<optgroup label="Añadidos por vosotros">${mine.map(e=>`<option value="${e.id_ejercicio}">${esc(e.nombre)}</option>`).join("")}</optgroup>`:"")
+      +(notRec.length?`<optgroup label="No recomendados para este jugador">${notRec.map(([e,r])=>`<option value="${e.id_ejercicio}">${esc(e.nombre)} (${esc(r)})</option>`).join("")}</optgroup>`:"")
+      +`<optgroup label="Otro"><option value="new"${newExOpen?" selected":""}>✎ Escribir otro ejercicio…</option></optgroup>`;
+    const vals=f=>[...new Set(DB.EJERCICIO.map(e=>e[f]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es")).map(v=>`<option value="${esc(v)}">`).join("");
+    const newExForm=newExOpen?`<form id="fNewEx" class="newex"><span class="eyebrow">Ejercicio nuevo</span>
+       <div class="row4"><label class="f">Nombre<input id="ne_nombre" required maxlength="80" placeholder="Ej.: Zancada con salto" autocomplete="off"></label>
+       <label class="f">Grupo muscular<input id="ne_grupo" list="dl_grupo" maxlength="60" autocomplete="off"></label>
+       <label class="f">Material<input id="ne_mat" list="dl_mat" maxlength="60" autocomplete="off"></label>
+       <label class="f">Qué trabaja<select id="ne_obj"><option value="">Sin indicar</option>${DB.OBJETIVO_MEJORA.map(o=>`<option value="${o.id_objetivo}">${esc(o.nombre)}</option>`).join("")}</select></label></div>
+       <label class="f">Vídeo (opcional)<input id="ne_url" type="url" maxlength="300" placeholder="https://…" autocomplete="off"></label>
+       <datalist id="dl_grupo">${vals("grupo_muscular")}</datalist><datalist id="dl_mat">${vals("material")}</datalist>
+       <span class="small muted">Se guarda en el catálogo de ejercicios, así que luego podéis añadirlo a otras sesiones. La app no lo elige sola al generar sesiones.</span>
+       <div class="actions"><button class="btn primary" type="submit">Crear y añadir a la sesión</button><button class="btn small" type="button" id="ne_cancel">Cancelar</button></div></form>`:"";
     detail=`<div class="card wide"><div class="sess-h"><h3>${DAYS[weekdayOf(s.fecha)]} · ${b.nombre}</h3><span class="md">${mdTxt(s)}</span></div>
      <span class="small muted">${fmtDate(s.fecha)} · RPE objetivo de la sesión ${s.rpe_objetivo_sesion} · ${pend?"pendiente: puedes editarla.":`<b class="delta-up">completada</b>`} El ejercicio 1 es el principal del bloque (${esc(objName(X))}).</span>
      ${pend?`<div class="type-row"><span>Tipo</span>${BLOCKS.map(x=>`<button type="button" class="tbtn t-${x.key}" data-settype="${x.key}" aria-pressed="${x.key===b.key}">${x.nombre}</button>`).join("")}<span class="small muted" style="text-transform:none;letter-spacing:0;font-weight:400">Al cambiar el tipo se rehacen los ejercicios.</span></div>`:""}
      <div class="tasks">${ts.map(t=>pend?taskEdit(t,u):taskLine(t,u,false)).join("")}</div>
-     ${pend?`<div class="add-ex"><select id="s_addEx" aria-label="Ejercicio para añadir">${avail.map(e=>`<option value="${e.id_ejercicio}">${esc(e.nombre)}</option>`).join("")}</select><button class="btn small" type="button" id="btnAddEx" ${avail.length?"":"disabled"}>+ Añadir ejercicio</button></div>
+     ${pend?`<div class="add-ex"><select id="s_addEx" aria-label="Ejercicio para añadir">${opts}</select><button class="btn small" type="button" id="btnAddEx">${newExOpen?"Escribe el ejercicio abajo":"+ Añadir ejercicio"}</button></div>${newExForm}
      <div class="actions"><button class="btn primary" type="button" data-do="${s.id_sesion}">Hacer esta sesión</button><button class="btn small danger" type="button" id="btnDelSes">${delSesArm===s.id_sesion?"Pulsa otra vez para eliminarla":"Eliminar sesión"}</button></div>`:""}</div>`}
   const prevLbl=wi>0&&ws[wi-1]!==addDays(planWeek,-7)?"‹ Bloque anterior":"‹ Semana anterior";
   const nextLbl=wi<ws.length-1&&ws[wi+1]!==addDays(planWeek,7)?"Bloque siguiente ›":"Semana siguiente ›";
@@ -1206,11 +1239,11 @@ const bind={
     const dayTxt=d=>`${DAYS[weekdayOf(d)].toLowerCase()} ${+d.slice(8,10)}`;
     scr.querySelectorAll(".sbtn[data-s]").forEach(btn=>{
       const s=one("SESION",x=>x.id_sesion===+btn.dataset.s), can=btn.dataset.drag==="1";
-      btn.onclick=e=>{if(e.detail===0){selSes=s.id_sesion;delSesArm=null;addDay=null;flashMsg=null;render()}};
+      btn.onclick=e=>{if(e.detail===0){selSes=s.id_sesion;delSesArm=null;addDay=null;newExOpen=false;flashMsg=null;render()}};
       dragToDay(btn,{can,from:s.fecha,
         problem:d=>sessionMoveProblem(s,d),
         label:d=>{const o=one("SESION",x=>x.id_plan===s.id_plan&&x.fecha===d);return `Soltar en ${dayTxt(d)}${o?` (se intercambia con ${blockOf(o).nombre})`:""}.`},
-        click:()=>{selSes=s.id_sesion;delSesArm=null;addDay=null;flashMsg=null;render()},
+        click:()=>{if(selSes!==s.id_sesion)newExOpen=false;selSes=s.id_sesion;delSesArm=null;addDay=null;flashMsg=null;render()},
         drop:(target,no)=>{
           if(no){flashMsg=["","Las sesiones hechas no se pueden mover."];render();return}
           const other=one("SESION",x=>x.id_plan===s.id_plan&&x.fecha===target);
@@ -1239,8 +1272,31 @@ const bind={
       clearNew();begin("Editar ejercicio");upd("TAREAS",t,{[f]:v});renderDB()});
     scr.querySelectorAll("[data-deltask]").forEach(b=>b.onclick=()=>{const t=one("TAREAS",x=>x.id_tarea===+b.dataset.deltask),nm=one("EJERCICIO",e=>e.id_ejercicio===t.id_ejercicio).nombre;
       clearNew();begin("Quitar ejercicio");const err=deleteTask(t);flashMsg=err?["",`No se puede quitar: ${err}.`]:["ok",`${esc(nm)} quitado de la sesión.`];render()});
-    const ax=scr.querySelector("#btnAddEx"); if(ax)ax.onclick=()=>{const id=+scr.querySelector("#s_addEx").value,nm=one("EJERCICIO",e=>e.id_ejercicio===id).nombre;
-      clearNew();begin("Añadir ejercicio");const err=addTask(selS(),id);flashMsg=err?["",`No se puede añadir: ${err}.`]:["ok",`${esc(nm)} añadido a la sesión.`];render()};
+    const exSel=scr.querySelector("#s_addEx");
+    if(exSel)exSel.onchange=()=>{const v=exSel.value==="new";if(v!==newExOpen){newExOpen=v;flashMsg=null;render();if(v){const n=document.getElementById("ne_nombre");if(n)n.focus()}}};
+    const addEx=(id,extra)=>{const e=one("EJERCICIO",x=>x.id_ejercicio===id),u=user(),why=(scoreExercises(u).discarded.find(([x])=>x===e)||[])[1];
+      clearNew();begin("Añadir ejercicio");const err=addTask(selS(),id);
+      flashMsg=err?["",`No se puede añadir: ${err}.`]:[why?"":"ok",`${esc(e.nombre)} añadido a la sesión.${extra||""}${why?` Ojo: no está recomendado para este jugador (${esc(why)}).`:""}`];render()};
+    const ax=scr.querySelector("#btnAddEx"); if(ax)ax.onclick=()=>{
+      if(exSel.value==="new"){if(!newExOpen){newExOpen=true;render()}const n=document.getElementById("ne_nombre");if(n)n.focus();return}
+      newExOpen=false;addEx(+exSel.value)};
+    const nf=scr.querySelector("#fNewEx");
+    if(nf){
+      scr.querySelector("#ne_cancel").onclick=()=>{newExOpen=false;render()};
+      nf.onsubmit=ev=>{ev.preventDefault();
+        const nombre=nf.querySelector("#ne_nombre").value.trim().replace(/\s+/g," "), g=nf.querySelector("#ne_grupo").value.trim(), m=nf.querySelector("#ne_mat").value.trim();
+        const X=+nf.querySelector("#ne_obj").value||null, rawUrl=nf.querySelector("#ne_url").value.trim(), url=safeUrl(rawUrl);
+        if(!nombre){nf.querySelector("#ne_nombre").focus();return}
+        if(rawUrl&&!url){const ui=nf.querySelector("#ne_url");ui.setCustomValidity("El enlace tiene que empezar por http:// o https://");ui.reportValidity();ui.oninput=()=>ui.setCustomValidity("");return}
+        const same=DB.EJERCICIO.find(e=>normName(e.nombre)===normName(nombre));
+        newExOpen=false;
+        if(same){addEx(same.id_ejercicio," Ya existía en el catálogo, así que se ha usado ese.");return}
+        clearNew();begin("Crear ejercicio");
+        const e=ins("EJERCICIO",{id_ejercicio:nextId("EJERCICIO","id_ejercicio"),nombre,grupo_muscular:g||null,material:m||null,edad_minima:null,url_video:url});
+        KNOW[e.id_ejercicio]={obj:X?[X]:[],pos:[],les:[],custom:true};
+        addEx(e.id_ejercicio," Se ha guardado en el catálogo de ejercicios.");
+      };
+    }
     const ds=scr.querySelector("#btnDelSes"); if(ds)ds.onclick=()=>{const s=selS();
       if(delSesArm!==s.id_sesion){delSesArm=s.id_sesion;flashMsg=null;render();return}
       const nm=blockOf(s).nombre,d=s.fecha;clearNew();begin("Eliminar sesión");const err=deleteSession(s);delSesArm=null;if(!err){selSes=null;if(sesSel===s.id_sesion)sesSel=null}
